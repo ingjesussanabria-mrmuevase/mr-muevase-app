@@ -339,11 +339,17 @@ function recordAuthAttempt(scope, success) {
   } catch {}
 }
 
+let crmLeadsMemory = []; // Leads CRM estrictamente en memoria RAM (nunca en localStorage)
+
 function compressImageToSafeDataUrl(file, maxWidth = 640) {
   return new Promise((resolve, reject) => {
     const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
       reject(new Error('Formato no permitido. Usa PNG, JPG, WEBP o GIF.'));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error('La imagen supera 5 MB. Elige una foto más ligera.'));
       return;
     }
     const reader = new FileReader();
@@ -367,10 +373,15 @@ function compressImageToSafeDataUrl(file, maxWidth = 640) {
 }
 
 // =========================================================================
-// CARGA Y GUARDADO DE ESTADO
+// CARGA Y GUARDADO DE ESTADO (SIN PII DE CRM NI CONTRASEÑAS EN LOCALSTORAGE)
 // =========================================================================
 function loadState() {
   try {
+    // Limpiar claves locales heredadas que ya fueron reemplazadas por Supabase Auth
+    localStorage.removeItem(ACCOUNTS_KEY);
+    localStorage.removeItem(ADMIN_CRED_KEY);
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
       localStorage.getItem('mr_muevase_app_state_v4') ||
@@ -396,7 +407,7 @@ function loadState() {
         parsed.wellnessEvents?.length && parsed.wellnessEvents.some((e) => e.id === 'evt-live-oficial')
           ? parsed.wellnessEvents
           : INITIAL_WELLNESS_EVENTS,
-      leadsDatabase: parsed.leadsDatabase?.length ? parsed.leadsDatabase : defaultState.leadsDatabase,
+      leadsDatabase: [],
       blogPosts: parsed.blogPosts?.length ? parsed.blogPosts : INITIAL_BLOG_POSTS
     };
   } catch {
@@ -406,7 +417,20 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Nunca persistir leadsDatabase ni roles privilegiados en localStorage
+    const safeToPersist = {
+      ...state,
+      leadsDatabase: [],
+      user: state.user
+        ? {
+            name: state.user.name,
+            email: state.user.email,
+            profile: state.user.profile,
+            goalKg: state.user.goalKg
+          }
+        : null
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(safeToPersist));
   } catch (e) {
     console.warn('Error guardando estado:', e);
   }
@@ -576,10 +600,10 @@ async function syncCloudData(includeAdminCRM = false) {
       renderBlogFeed();
     }
 
-    if (includeAdminCRM) {
+    if (includeAdminCRM && isVerifiedCloudAdmin) {
       const cloudLeads = await cloud.fetchAllCRMLeads();
-      if (Array.isArray(cloudLeads) && cloudLeads.length) {
-        state.leadsDatabase = cloudLeads.map((l) => ({
+      if (Array.isArray(cloudLeads)) {
+        crmLeadsMemory = cloudLeads.map((l) => ({
           id: l.id,
           date: new Date(l.created_at).toLocaleDateString('es-MX'),
           name: l.name,
@@ -598,8 +622,26 @@ async function syncCloudData(includeAdminCRM = false) {
   }
 }
 
+let isVerifiedCloudAdmin = false;
+
+async function refreshVerifiedAdminUI() {
+  const btnOpen = document.getElementById('btn-open-admin-gate');
+  isVerifiedCloudAdmin = false;
+  if (window.MrMuevaseCloud?.getSession()) {
+    const profile = await window.MrMuevaseCloud.fetchMyProfile();
+    if (profile && profile.role === 'admin') {
+      isVerifiedCloudAdmin = true;
+      if (state.user) state.user.role = 'admin';
+    }
+  }
+  if (btnOpen) {
+    btnOpen.classList.toggle('hidden', !isVerifiedCloudAdmin);
+  }
+  renderBlogFeed();
+}
+
 // =========================================================================
-// 1. LOGIN SEGURO CON USUARIO Y CONTRASEÑA (PBKDF2 + ANTI-BOT)
+// 1. LOGIN SEGURO CON SUPABASE AUTH (SIN FALLBACK LOCAL DE CONTRASEÑAS)
 // =========================================================================
 function initSecureAuth() {
   const authModal = document.getElementById('auth-modal');
@@ -609,11 +651,26 @@ function initSecureAuth() {
   const btnProfile = document.getElementById('btn-edit-profile');
   const regErr = document.getElementById('reg-error-msg');
   const loginErr = document.getElementById('login-error-msg');
+  const activeSessionBar = document.getElementById('auth-active-session-bar');
+  const activeUserEmailEl = document.getElementById('auth-active-user-email');
+  const btnUserSignout = document.getElementById('btn-user-signout');
+  const btnCloseAuth = document.getElementById('btn-close-auth-modal');
 
-  if (!state.user) {
+  const syncAuthModalHeader = () => {
+    const hasSession = !!window.MrMuevaseCloud?.getSession();
+    if (activeSessionBar) {
+      activeSessionBar.classList.toggle('hidden', !hasSession);
+      if (hasSession && activeUserEmailEl) {
+        activeUserEmailEl.textContent = state.user?.email || window.MrMuevaseCloud.getSession()?.user?.email || '';
+      }
+    }
+  };
+
+  if (!window.MrMuevaseCloud?.getSession() && !state.user) {
     authModal.classList.remove('hidden');
   } else {
     updateUserHeaderUI();
+    refreshVerifiedAdminUI();
   }
 
   tabBtns.forEach((btn) => {
@@ -631,15 +688,26 @@ function initSecureAuth() {
     if (state.user) {
       document.getElementById('login-email').value = state.user.email || '';
     }
+    syncAuthModalHeader();
     authModal.classList.remove('hidden');
   });
 
-  // Registro con contraseña cifrada (PBKDF2 + SHA-256)
+  if (btnCloseAuth) {
+    btnCloseAuth.addEventListener('click', () => authModal.classList.add('hidden'));
+  }
+
+  if (btnUserSignout) {
+    btnUserSignout.addEventListener('click', async () => {
+      await performFullSignOut();
+      syncAuthModalHeader();
+    });
+  }
+
+  // Registro directo en Supabase Auth (sin guardar contraseñas en localStorage)
   regForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     regErr.classList.add('hidden');
 
-    // Honeypot anti-bots
     const hp = document.getElementById('reg-website-hp').value;
     if (hp) return;
 
@@ -662,18 +730,12 @@ function initSecureAuth() {
       return;
     }
 
-    const { saltHex, hashHex } = await hashPasswordPBKDF2(password);
-    const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
-    accounts[email] = { name, email, phone, profile, goalKg, saltHex, hashHex, createdAt: Date.now() };
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-
-    // Si Supabase está conectado, registrar también en la nube (Auth + Profiles + CRM)
-    if (window.MrMuevaseCloud?.isConfigured()) {
-      try {
-        await window.MrMuevaseCloud.signUp({ name, email, phone, password, profileType: profile, goalKg });
-      } catch (cloudErr) {
-        console.warn('Registro en Supabase:', cloudErr.message);
-      }
+    try {
+      await window.MrMuevaseCloud.signUp({ name, email, phone, password, profileType: profile, goalKg });
+    } catch (cloudErr) {
+      regErr.textContent = `❌ ${cloudErr.message}`;
+      regErr.classList.remove('hidden');
+      return;
     }
 
     const newLead = {
@@ -687,31 +749,24 @@ function initSecureAuth() {
       stage: '🆕 Nuevo Ingreso'
     };
 
-    state.user = newLead;
+    state.user = { name, email, profile, goalKg, role: 'member' };
     state.visionKgText = `🎯 Meta: ${goalKg}`;
     const vKg = document.getElementById('vision-kg-input');
     if (vKg) vKg.value = state.visionKgText;
 
-    const existingIdx = state.leadsDatabase.findIndex((l) => l.email.toLowerCase() === email);
-    if (existingIdx >= 0) {
-      state.leadsDatabase[existingIdx] = { ...state.leadsDatabase[existingIdx], ...newLead };
-    } else {
-      state.leadsDatabase.unshift(newLead);
-    }
-
     saveState();
     updateUserHeaderUI();
     renderVisionCard();
-    renderCRMLeadsTable();
+    await refreshVerifiedAdminUI();
     authModal.classList.add('hidden');
     regForm.reset();
     launchConfetti();
-    awardXPAndCoins(50, 25, `🔐 ¡Cuenta creada con éxito, ${name}!`);
+    awardXPAndCoins(50, 25, `🔐 ¡Cuenta creada en la nube, ${name}!`);
 
     await notifyOwnerOfNewLead(newLead);
   });
 
-  // Login con verificación PBKDF2 y bloqueo tras 5 intentos fallidos
+  // Login estricto contra Supabase Auth con bloqueo tras 5 fallos
   loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     loginErr.classList.add('hidden');
@@ -727,224 +782,90 @@ function initSecureAuth() {
     const email = document.getElementById('login-email').value.trim().toLowerCase();
     const password = document.getElementById('login-password').value;
 
-    // Si Supabase está conectado, autenticar primero contra Supabase Auth
-    if (window.MrMuevaseCloud?.isConfigured()) {
-      try {
-        await window.MrMuevaseCloud.signIn(email, password);
-        const cloudProfile = await window.MrMuevaseCloud.fetchMyProfile();
-        recordAuthAttempt('user_login', true);
-        state.user = {
-          name: cloudProfile?.name || email.split('@')[0],
-          email,
-          phone: cloudProfile?.phone || '',
-          profile: cloudProfile?.profile_type || 'Comunidad Mr. Muévase',
-          goalKg: cloudProfile?.goal_kg || 'Sentirme pleno y feliz',
-          role: cloudProfile?.role || 'member'
-        };
-        saveState();
-        updateUserHeaderUI();
-        authModal.classList.add('hidden');
-        loginForm.reset();
-        syncCloudData(state.user.role === 'admin');
-        showToast(`☁️ ¡Sesión en la nube iniciada, ${state.user.name}!`);
-        return;
-      } catch (cloudLoginErr) {
-        // Fallback a cuenta local si aún no existe en la nube
-      }
-    }
-
-    const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
-    const acc = accounts[email];
-
-    if (!acc) {
+    try {
+      await window.MrMuevaseCloud.signIn(email, password);
+      const cloudProfile = await window.MrMuevaseCloud.fetchMyProfile();
+      recordAuthAttempt('user_login', true);
+      state.user = {
+        name: cloudProfile?.name || email.split('@')[0],
+        email,
+        profile: cloudProfile?.profile_type || 'Comunidad Mr. Muévase',
+        goalKg: cloudProfile?.goal_kg || 'Sentirme pleno y feliz',
+        role: cloudProfile?.role || 'member'
+      };
+      saveState();
+      updateUserHeaderUI();
+      await refreshVerifiedAdminUI();
+      authModal.classList.add('hidden');
+      loginForm.reset();
+      syncCloudData(isVerifiedCloudAdmin);
+      showToast(`☁️ ¡Sesión en la nube iniciada, ${state.user.name}!`);
+    } catch (cloudLoginErr) {
       recordAuthAttempt('user_login', false);
-      loginErr.textContent = '❌ Correo o contraseña incorrectos.';
+      loginErr.textContent = `❌ ${cloudLoginErr.message || 'Correo o contraseña incorrectos.'}`;
       loginErr.classList.remove('hidden');
-      return;
     }
-
-    const { hashHex } = await hashPasswordPBKDF2(password, acc.saltHex);
-    if (hashHex !== acc.hashHex) {
-      recordAuthAttempt('user_login', false);
-      loginErr.textContent = '❌ Correo o contraseña incorrectos.';
-      loginErr.classList.remove('hidden');
-      return;
-    }
-
-    recordAuthAttempt('user_login', true);
-    state.user = {
-      name: acc.name,
-      email: acc.email,
-      phone: acc.phone,
-      profile: acc.profile,
-      goalKg: acc.goalKg
-    };
-    saveState();
-    updateUserHeaderUI();
-    authModal.classList.add('hidden');
-    loginForm.reset();
-    showToast(`🔐 ¡Bienvenido de vuelta, ${acc.name}!`);
   });
 }
 
-// =========================================================================
-// 2. ADMIN USER CRM PROTEGIDO (PBKDF2 + TIMEOUT 15 MIN + SECUENCIAS ANTI-BANEO)
-// =========================================================================
-function isAdminSessionValid() {
-  try {
-    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
-    if (!raw) return false;
-    const s = JSON.parse(raw);
-    return s.expiresAt && s.expiresAt > Date.now();
-  } catch {
-    return false;
-  }
+async function performFullSignOut() {
+  await window.MrMuevaseCloud.signOut();
+  crmLeadsMemory = [];
+  isVerifiedCloudAdmin = false;
+  state.user = null;
+  saveState();
+  updateUserHeaderUI();
+  const btnOpen = document.getElementById('btn-open-admin-gate');
+  if (btnOpen) btnOpen.classList.add('hidden');
+  const adminModal = document.getElementById('admin-crm-modal');
+  if (adminModal) adminModal.classList.add('hidden');
+  renderCRMLeadsTable();
+  renderBlogFeed();
+  showToast('🚪 Sesión cerrada con seguridad.');
 }
 
-function refreshAdminSession() {
-  sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ expiresAt: Date.now() + 15 * 60 * 1000 }));
-}
-
+// =========================================================================
+// 2. PANEL ADMIN CRM (EXCLUSIVO PARA SUPABASE ROLE === 'admin', LEADS EN RAM)
+// =========================================================================
 function initAdminCRMPanel() {
   const btnOpen = document.getElementById('btn-open-admin-gate');
   const modal = document.getElementById('admin-crm-modal');
   const btnClose = document.getElementById('btn-close-admin-modal');
-  const gateDiv = document.getElementById('admin-auth-gate');
-  const panelDiv = document.getElementById('admin-crm-panel');
-  const loginForm = document.getElementById('admin-login-form');
-  const errEl = document.getElementById('admin-auth-error');
-  const passLabel = document.getElementById('admin-pass-label');
-  const unlockBtn = document.getElementById('btn-admin-unlock');
   const btnLogout = document.getElementById('btn-admin-logout');
   const btnSaveCfg = document.getElementById('btn-save-admin-config');
   const btnExportCsv = document.getElementById('btn-export-csv');
   const createEventForm = document.getElementById('admin-create-event-form');
-  const btnSaveSb = document.getElementById('btn-save-supabase');
   const btnSyncSb = document.getElementById('btn-sync-supabase-now');
-  const sbStatusPill = document.getElementById('supabase-status-pill');
-
-  const updateSupabaseStatusUI = () => {
-    const cloud = window.MrMuevaseCloud;
-    if (!cloud || !sbStatusPill) return;
-    const cfg = cloud.getConfig();
-    const urlInput = document.getElementById('admin-sb-url');
-    const keyInput = document.getElementById('admin-sb-key');
-    if (urlInput) urlInput.value = cfg.url || '';
-    if (keyInput) keyInput.value = cfg.anonKey || '';
-    if (cloud.isConfigured()) {
-      sbStatusPill.className = 'pill-tag tag-green';
-      sbStatusPill.textContent = '☁️ Conectado a Supabase';
-    } else {
-      sbStatusPill.className = 'pill-tag tag-yellow';
-      sbStatusPill.textContent = 'Modo Local';
-    }
-  };
-
-  if (btnSaveSb) {
-    btnSaveSb.addEventListener('click', async () => {
-      try {
-        const u = document.getElementById('admin-sb-url').value.trim();
-        const k = document.getElementById('admin-sb-key').value.trim();
-        window.MrMuevaseCloud.saveConfig(u, k);
-        updateSupabaseStatusUI();
-        await syncCloudData(true);
-        showToast('☁️ ¡Supabase conectado! CRM y Eventos sincronizados.');
-      } catch (err) {
-        showToast(`⚠️ ${err.message}`);
-      }
-    });
-  }
 
   if (btnSyncSb) {
     btnSyncSb.addEventListener('click', async () => {
       await syncCloudData(true);
-      showToast('🔄 Datos sincronizados desde la nube.');
+      showToast('🔄 CRM y Eventos sincronizados desde Supabase.');
     });
   }
 
-  const syncAdminView = () => {
-    const hasCred = !!localStorage.getItem(ADMIN_CRED_KEY);
-    if (!hasCred) {
-      passLabel.textContent = 'Crea tu Contraseña Maestra de Administrador (Jesús, mín. 8 caracteres) *';
-      unlockBtn.textContent = '🔐 Crear Contraseña Admin y Entrar';
-    } else {
-      passLabel.textContent = 'Contraseña de Administrador (Jesús Sanabria) *';
-      unlockBtn.textContent = '🔓 Desbloquear Panel Admin CRM';
+  btnOpen.addEventListener('click', async () => {
+    await refreshVerifiedAdminUI();
+    if (!isVerifiedCloudAdmin) {
+      showToast('🔒 Acceso restringido exclusivamente a cuentas Admin verificadas.');
+      return;
     }
-
-    if (isAdminSessionValid()) {
-      refreshAdminSession();
-      gateDiv.classList.add('hidden');
-      panelDiv.classList.remove('hidden');
-      document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
-      document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
-      document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
-      updateSupabaseStatusUI();
-      renderCRMLeadsTable();
-      syncCloudData(true);
-    } else {
-      gateDiv.classList.remove('hidden');
-      panelDiv.classList.add('hidden');
-    }
-  };
-
-  btnOpen.addEventListener('click', () => {
-    errEl.classList.add('hidden');
-    document.getElementById('admin-pass-input').value = '';
-    syncAdminView();
+    document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
+    document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
+    document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
     modal.classList.remove('hidden');
+    await syncCloudData(true);
+    renderCRMLeadsTable();
   });
 
-  btnClose.addEventListener('click', () => modal.classList.add('hidden'));
-
-  btnLogout.addEventListener('click', () => {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    syncAdminView();
-    showToast('🚪 Sesión de Administrador cerrada con seguridad.');
+  btnClose.addEventListener('click', () => {
+    crmLeadsMemory = []; // Limpia PII de memoria al cerrar el panel
+    renderCRMLeadsTable();
+    modal.classList.add('hidden');
   });
 
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    errEl.classList.add('hidden');
-
-    const lock = getLockoutInfo('admin_login');
-    if (lock.lockedUntil > Date.now()) {
-      const mins = Math.ceil((lock.lockedUntil - Date.now()) / 60000);
-      errEl.textContent = `🔒 Acceso Admin bloqueado por seguridad. Intenta en ${mins} min.`;
-      errEl.classList.remove('hidden');
-      return;
-    }
-
-    const pwd = document.getElementById('admin-pass-input').value;
-    if (pwd.length < 8) {
-      errEl.textContent = '⚠️ Usa al menos 8 caracteres.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-
-    const storedRaw = localStorage.getItem(ADMIN_CRED_KEY);
-    if (!storedRaw) {
-      const hashed = await hashPasswordPBKDF2(pwd);
-      localStorage.setItem(ADMIN_CRED_KEY, JSON.stringify(hashed));
-      refreshAdminSession();
-      syncAdminView();
-      showToast('🔐 Contraseña de Administrador guardada con cifrado PBKDF2.');
-      return;
-    }
-
-    const stored = JSON.parse(storedRaw);
-    const { hashHex } = await hashPasswordPBKDF2(pwd, stored.saltHex);
-    if (hashHex !== stored.hashHex) {
-      recordAuthAttempt('admin_login', false);
-      errEl.textContent = '❌ Contraseña de Administrador incorrecta.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-
-    recordAuthAttempt('admin_login', true);
-    refreshAdminSession();
-    syncAdminView();
-    showToast('✅ Panel Admin CRM desbloqueado.');
+  btnLogout.addEventListener('click', async () => {
+    await performFullSignOut();
   });
 
   btnSaveCfg.addEventListener('click', () => {
@@ -964,6 +885,10 @@ function initAdminCRMPanel() {
 
   createEventForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!isVerifiedCloudAdmin) {
+      showToast('🔒 Solo el Admin puede publicar eventos.');
+      return;
+    }
     const title = document.getElementById('evt-title').value.trim();
     const date = document.getElementById('evt-date').value.trim();
     const location = document.getElementById('evt-location').value.trim();
@@ -971,31 +896,27 @@ function initAdminCRMPanel() {
     if (!title || !date || !location) return;
 
     const desc = 'Evento oficial publicado desde el Admin de Mr. Muévase. ¡Acompáñanos a movernos en comunidad!';
-    let newId = 'evt-' + Date.now();
-    if (window.MrMuevaseCloud?.isConfigured()) {
-      try {
-        const created = await window.MrMuevaseCloud.createWellnessEvent({ title, date, location, category, desc });
-        if (created?.[0]?.id) newId = created[0].id;
-      } catch (err) {
-        showToast(`ℹ️ Guardado localmente (${err.message})`);
-      }
+    try {
+      const created = await window.MrMuevaseCloud.createWellnessEvent({ title, date, location, category, desc });
+      const newId = created?.[0]?.id || 'evt-' + Date.now();
+      state.wellnessEvents.unshift({
+        id: newId,
+        title,
+        date,
+        location,
+        category,
+        desc,
+        attendees: 1,
+        joined: true
+      });
+      saveState();
+      createEventForm.reset();
+      renderWellnessEvents();
+      renderCRMLeadsTable();
+      showToast('☁️ ¡Nuevo Evento Wellness publicado en vivo para toda la comunidad!');
+    } catch (err) {
+      showToast(`❌ ${err.message}`);
     }
-
-    state.wellnessEvents.unshift({
-      id: newId,
-      title,
-      date,
-      location,
-      category,
-      desc,
-      attendees: 1,
-      joined: true
-    });
-    saveState();
-    createEventForm.reset();
-    renderWellnessEvents();
-    renderCRMLeadsTable();
-    showToast('🗓️ ¡Nuevo Evento Wellness publicado en la app!');
   });
 }
 
@@ -1003,7 +924,7 @@ function renderCRMLeadsTable() {
   const tbody = document.getElementById('leads-table-body');
   if (!tbody) return;
 
-  const leads = state.leadsDatabase || [];
+  const leads = crmLeadsMemory || [];
   const totalEl = document.getElementById('crm-total-leads');
   const welcomedEl = document.getElementById('crm-welcomed-count');
   const rsvpEl = document.getElementById('crm-events-rsvp-count');
@@ -1036,7 +957,7 @@ function renderCRMLeadsTable() {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
       const seq = btn.dataset.seq;
-      const lead = state.leadsDatabase[idx];
+      const lead = crmLeadsMemory[idx];
       if (!lead) return;
 
       const cleanPhone = String(lead.phone || '').replace(/\D/g, '');
@@ -1054,7 +975,6 @@ function renderCRMLeadsTable() {
         lead.stage = '⭐ Miembro Activo';
       }
 
-      saveState();
       renderCRMLeadsTable();
       if (window.MrMuevaseCloud?.isConfigured() && lead.id && !String(lead.id).startsWith('lead-')) {
         window.MrMuevaseCloud.updateLeadStage(lead.id, lead.stage).catch(() => {});
@@ -1105,7 +1025,7 @@ async function notifyOwnerOfNewLead(lead) {
 
 function exportLeadsToCSV() {
   const rows = [['Fecha', 'Nombre', 'Correo', 'Telefono', 'Perfil', 'Meta', 'Etapa CRM']];
-  (state.leadsDatabase || []).forEach((l) => {
+  (crmLeadsMemory || []).forEach((l) => {
     rows.push([l.date, l.name, l.email, l.phone, l.profile, l.goalKg, l.stage || 'Nuevo Ingreso']);
   });
   const csvContent = '\uFEFF' + rows.map((r) => r.map(sanitizeCsvCell).join(',')).join('\r\n');
@@ -2249,7 +2169,7 @@ function initBlog() {
     }
   });
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = document.getElementById('post-title').value.trim();
     const category = document.getElementById('post-category').value;
@@ -2257,10 +2177,31 @@ function initBlog() {
     const content = document.getElementById('post-content').value.trim();
     if (!title || !content) return;
 
+    const author = state.user?.name || 'Miembro Mr. Muévase';
+    const profileTag = state.user?.profile || 'Comunidad Feliz';
+    let postId = 'post-' + Date.now();
+
+    if (window.MrMuevaseCloud?.getSession()) {
+      try {
+        const created = await window.MrMuevaseCloud.createBlogPost({
+          author,
+          profileTag,
+          category,
+          milestone: milestone || '⚡ Felicidad = Progreso',
+          title,
+          content
+        });
+        if (created?.[0]?.id) postId = created[0].id;
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`);
+        return;
+      }
+    }
+
     state.blogPosts.unshift({
-      id: 'post-' + Date.now(),
-      author: state.user?.name || 'Miembro Mr. Muévase',
-      profileTag: state.user?.profile || 'Comunidad Feliz',
+      id: postId,
+      author,
+      profileTag,
       category,
       milestone: milestone || '⚡ Felicidad = Progreso',
       title,
@@ -2326,6 +2267,7 @@ function renderBlogFeed() {
         <button type="button" class="btn-reaction" data-react="fire" data-id="${safeId}">🔥 ¡Muévase! (${Number(post.reactions?.fire) || 0})</button>
         <button type="button" class="btn-reaction" data-react="heart" data-id="${safeId}">❤️ (${Number(post.reactions?.heart) || 0})</button>
         <button type="button" class="btn-reaction" data-react="clap" data-id="${safeId}">👏 (${Number(post.reactions?.clap) || 0})</button>
+        ${isVerifiedCloudAdmin ? `<button type="button" class="btn-reaction btn-delete-post" data-id="${safeId}" style="border-color:var(--danger);color:#ffb4ab">🗑️ Moderar</button>` : ''}
       </div>
       <div class="comments-section">
         <div>${commentsHtml}</div>
@@ -2347,7 +2289,7 @@ function renderBlogFeed() {
     feedEl.appendChild(card);
   });
 
-  feedEl.querySelectorAll('.btn-reaction').forEach((btn) => {
+  feedEl.querySelectorAll('.btn-reaction:not(.btn-delete-post)').forEach((btn) => {
     btn.addEventListener('click', () => {
       const post = state.blogPosts.find((p) => p.id === btn.dataset.id);
       if (post) {
@@ -2355,6 +2297,20 @@ function renderBlogFeed() {
         awardXPAndCoins(5, 2);
         renderBlogFeed();
       }
+    });
+  });
+
+  feedEl.querySelectorAll('.btn-delete-post').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!isVerifiedCloudAdmin) return;
+      const postId = btn.dataset.id;
+      if (window.MrMuevaseCloud?.getSession()) {
+        await window.MrMuevaseCloud.deleteBlogPost(postId);
+      }
+      state.blogPosts = state.blogPosts.filter((p) => p.id !== postId);
+      saveState();
+      renderBlogFeed();
+      showToast('🗑️ Publicación eliminada por moderación Admin.');
     });
   });
 
