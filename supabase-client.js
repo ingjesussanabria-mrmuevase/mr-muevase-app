@@ -1,44 +1,22 @@
 // =========================================================================
-// MR. MUÉVASE — CLIENTE SUPABASE EN LA NUBE (AUTH + CRM + EVENTOS + BLOG)
-// Zero-dependency: usa la API oficial de Supabase sobre HTTPS (100% CSP-safe)
+// MR. MUÉVASE — CLIENTE SUPABASE ENDURECIDO (AUTH + REFRESH + CRM + BLOG)
+// Zero-dependency: HTTPS directo al proyecto oficial (inmutable, CSP-safe)
 // =========================================================================
 
-const SUPABASE_CONFIG_KEY = 'mr_muevase_supabase_cfg_v1';
-const SUPABASE_SESSION_KEY = 'mr_muevase_supabase_session_v1';
+const SUPABASE_SESSION_KEY = 'mr_muevase_supabase_session_v2';
 
-// Configuración pública oficial de Mr. Muévase en Supabase
-const DEFAULT_SUPABASE_URL = 'https://dswpqnzgsnryegwbwakm.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_krxYPDqZpxeoquxfn6vcVA_zgmlM07D';
+// Credenciales públicas oficiales INMUTABLES de producción (nunca service_role)
+const SUPABASE_URL = 'https://dswpqnzgsnryegwbwakm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_krxYPDqZpxeoquxfn6vcVA_zgmlM07D';
 
 window.MrMuevaseCloud = (function () {
-  function getConfig() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || '{}');
-      const url = (saved.url || DEFAULT_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-      const anonKey = (saved.anonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim();
-      return { url, anonKey };
-    } catch {
-      return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
-    }
-  }
-
-  function saveConfig(url, anonKey) {
-    const cleanUrl = String(url || '').trim().replace(/\/+$/, '');
-    const cleanKey = String(anonKey || '').trim();
-    if (cleanUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cleanUrl)) {
-      throw new Error('La URL debe tener el formato https://tu-proyecto.supabase.co');
-    }
-    localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
-  }
-
   function isConfigured() {
-    const { url, anonKey } = getConfig();
-    return Boolean(url && anonKey);
+    return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
   }
 
   function getSession() {
     try {
-      const raw = sessionStorage.getItem(SUPABASE_SESSION_KEY) || localStorage.getItem(SUPABASE_SESSION_KEY);
+      const raw = sessionStorage.getItem(SUPABASE_SESSION_KEY);
       if (!raw) return null;
       const s = JSON.parse(raw);
       return s && s.access_token ? s : null;
@@ -48,37 +26,69 @@ window.MrMuevaseCloud = (function () {
   }
 
   function setSession(sessionObj) {
+    // Limpiar cualquier copia heredada de localStorage por seguridad
+    try { localStorage.removeItem('mr_muevase_supabase_session_v1'); } catch {}
     if (!sessionObj) {
       sessionStorage.removeItem(SUPABASE_SESSION_KEY);
-      localStorage.removeItem(SUPABASE_SESSION_KEY);
       return;
     }
-    const serialized = JSON.stringify(sessionObj);
-    sessionStorage.setItem(SUPABASE_SESSION_KEY, serialized);
-    localStorage.setItem(SUPABASE_SESSION_KEY, serialized);
+    const expiresIn = Number(sessionObj.expires_in) || 3600;
+    const payload = {
+      access_token: sessionObj.access_token,
+      refresh_token: sessionObj.refresh_token || '',
+      expires_at: sessionObj.expires_at || Date.now() + (expiresIn - 60) * 1000,
+      user: sessionObj.user || null
+    };
+    sessionStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(payload));
   }
 
-  function getHeaders(useAuth = true) {
-    const { anonKey } = getConfig();
+  async function ensureValidSession() {
     const session = getSession();
+    if (!session) return null;
+    if (session.expires_at && Date.now() < session.expires_at) {
+      return session;
+    }
+    if (!session.refresh_token) {
+      setSession(null);
+      return null;
+    }
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      if (!resp.ok) {
+        setSession(null);
+        return null;
+      }
+      const refreshed = await resp.json();
+      setSession(refreshed);
+      return getSession();
+    } catch {
+      return session;
+    }
+  }
+
+  async function getHeaders(useAuth = true) {
     const headers = {
-      apikey: anonKey,
+      apikey: SUPABASE_ANON_KEY,
       'Content-Type': 'application/json'
     };
-    if (useAuth && session?.access_token) {
-      headers.Authorization = `Bearer ${session.access_token}`;
-    } else if (anonKey.startsWith('eyJ')) {
-      headers.Authorization = `Bearer ${anonKey}`;
+    if (useAuth) {
+      const session = await ensureValidSession();
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
     }
     return headers;
   }
 
-  // 1. REGISTRO EN SUPABASE AUTH + CREACIÓN DE PERFIL Y LEAD CRM
+  // 1. REGISTRO EN SUPABASE AUTH
   async function signUp({ name, email, phone, password, profileType, goalKg }) {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/auth/v1/signup`, {
+    const resp = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
       method: 'POST',
-      headers: getHeaders(false),
+      headers: await getHeaders(false),
       body: JSON.stringify({
         email,
         password,
@@ -87,110 +97,103 @@ window.MrMuevaseCloud = (function () {
     });
     const data = await resp.json();
     if (!resp.ok) {
-      throw new Error(data.msg || data.error_description || data.message || 'Error al registrar cuenta en Supabase.');
+      throw new Error(data.msg || data.error_description || data.message || 'No se pudo crear la cuenta.');
+    }
+
+    if (data.access_token) {
+      setSession(data);
     }
 
     const userId = data.user?.id || data.id;
-    if (data.access_token) {
-      setSession({ access_token: data.access_token, user: data.user });
-    }
-
     if (userId && data.access_token) {
-      // Crear perfil y registrar en la bandeja CRM del Admin
-      await fetch(`${url}/rest/v1/profiles`, {
+      const authHeaders = await getHeaders(true);
+      await fetch(`${SUPABASE_URL}/rest/v1/profiles`, {
         method: 'POST',
-        headers: { ...getHeaders(true), Prefer: 'resolution=merge-duplicates' },
-        body: JSON.stringify({
-          id: userId,
-          email,
-          name,
-          phone,
-          profile_type: profileType,
-          goal_kg: goalKg
-        })
+        headers: { ...authHeaders, Prefer: 'resolution=ignore-duplicates' },
+        body: JSON.stringify({ id: userId, email, name, phone, profile_type: profileType, goal_kg: goalKg })
       }).catch(() => {});
 
-      await fetch(`${url}/rest/v1/leads_crm`, {
+      await fetch(`${SUPABASE_URL}/rest/v1/leads_crm`, {
         method: 'POST',
-        headers: getHeaders(true),
-        body: JSON.stringify({
-          user_id: userId,
-          name,
-          email,
-          phone,
-          profile_type: profileType,
-          goal_kg: goalKg,
-          stage: '🆕 Nuevo Ingreso'
-        })
+        headers: { ...authHeaders, Prefer: 'resolution=ignore-duplicates' },
+        body: JSON.stringify({ user_id: userId, name, email, phone, profile_type: profileType, goal_kg: goalKg, stage: '🆕 Nuevo Ingreso', notes: '' })
       }).catch(() => {});
     }
-
     return data;
   }
 
   // 2. LOGIN EN SUPABASE AUTH
   async function signIn(email, password) {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
       method: 'POST',
-      headers: getHeaders(false),
+      headers: await getHeaders(false),
       body: JSON.stringify({ email, password })
     });
     const data = await resp.json();
     if (!resp.ok) {
       throw new Error(data.error_description || data.msg || 'Correo o contraseña incorrectos.');
     }
-    setSession({ access_token: data.access_token, user: data.user });
+    setSession(data);
     return data;
   }
 
-  // 3. OBTENER PERFIL Y VERIFICAR SI ES ADMIN REAL EN LA NUBE
+  // 3. CERRAR SESIÓN REAL EN SERVIDOR Y LIMPIAR CLIENTE
+  async function signOut() {
+    try {
+      const session = getSession();
+      if (session?.access_token) {
+        await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+          method: 'POST',
+          headers: await getHeaders(true)
+        });
+      }
+    } catch {}
+    setSession(null);
+  }
+
+  // 4. OBTENER PERFIL Y ROL VERIFICADO EN SERVIDOR
   async function fetchMyProfile() {
-    const { url } = getConfig();
-    const session = getSession();
+    const session = await ensureValidSession();
     if (!session?.user?.id) return null;
-    const resp = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`, {
-      headers: getHeaders(true)
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=*`, {
+      headers: await getHeaders(true)
     });
     if (!resp.ok) return null;
     const rows = await resp.json();
     return rows[0] || null;
   }
 
-  // 4. CRM ADMIN: LEER TODOS LOS NUEVOS INGRESOS Y ACTUALIZAR ETAPA
+  // 5. CRM ADMIN (SOLO FUNCIONA SI RLS CONFIRMA role === 'admin')
   async function fetchAllCRMLeads() {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/rest/v1/leads_crm?select=*&order=created_at.desc`, {
-      headers: getHeaders(true)
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/leads_crm?select=*&order=created_at.desc`, {
+      headers: await getHeaders(true)
     });
     if (!resp.ok) return null;
     return await resp.json();
   }
 
   async function updateLeadStage(leadId, stage) {
-    const { url } = getConfig();
-    await fetch(`${url}/rest/v1/leads_crm?id=eq.${encodeURIComponent(leadId)}`, {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/leads_crm?id=eq.${encodeURIComponent(leadId)}`, {
       method: 'PATCH',
-      headers: getHeaders(true),
+      headers: await getHeaders(true),
       body: JSON.stringify({ stage })
     });
+    return resp.ok;
   }
 
-  // 5. EVENTOS WELLNESS EN VIVO (LEER Y CREAR COMO ADMIN)
+  // 6. EVENTOS WELLNESS EN VIVO
   async function fetchWellnessEvents() {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/rest/v1/wellness_events?is_active=eq.true&order=created_at.asc`, {
-      headers: getHeaders(true)
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/wellness_events?is_active=eq.true&order=created_at.asc`, {
+      headers: await getHeaders(true)
     });
     if (!resp.ok) return null;
     return await resp.json();
   }
 
   async function createWellnessEvent({ title, date, location, category, desc }) {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/rest/v1/wellness_events`, {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/wellness_events`, {
       method: 'POST',
-      headers: { ...getHeaders(true), Prefer: 'return=representation' },
+      headers: { ...(await getHeaders(true)), Prefer: 'return=representation' },
       body: JSON.stringify({
         title,
         event_date: date,
@@ -202,28 +205,26 @@ window.MrMuevaseCloud = (function () {
     });
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
-      throw new Error(err.message || 'Solo el Admin autorizado en Supabase puede publicar eventos globales.');
+      throw new Error(err.message || 'Solo el Admin autorizado en Supabase puede publicar eventos.');
     }
     return await resp.json();
   }
 
-  // 6. BLOG COMUNITARIO EN VIVO
+  // 7. BLOG COMUNITARIO EN VIVO + MODERACIÓN ADMIN
   async function fetchBlogPosts() {
-    const { url } = getConfig();
-    const resp = await fetch(`${url}/rest/v1/blog_posts?select=*&order=created_at.desc&limit=40`, {
-      headers: getHeaders(true)
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/blog_posts?select=*&order=created_at.desc&limit=40`, {
+      headers: await getHeaders(true)
     });
     if (!resp.ok) return null;
     return await resp.json();
   }
 
   async function createBlogPost({ author, profileTag, category, milestone, title, content }) {
-    const { url } = getConfig();
-    const session = getSession();
-    if (!session?.user?.id) return null;
-    const resp = await fetch(`${url}/rest/v1/blog_posts`, {
+    const session = await ensureValidSession();
+    if (!session?.user?.id) throw new Error('Inicia sesión para publicar en la comunidad.');
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/blog_posts`, {
       method: 'POST',
-      headers: { ...getHeaders(true), Prefer: 'return=representation' },
+      headers: { ...(await getHeaders(true)), Prefer: 'return=representation' },
       body: JSON.stringify({
         user_id: session.user.id,
         author_name: author,
@@ -231,27 +232,43 @@ window.MrMuevaseCloud = (function () {
         category,
         milestone,
         title,
-        content
+        content,
+        is_featured: false,
+        fire_count: 1,
+        heart_count: 1,
+        clap_count: 1
       })
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || 'No se pudo publicar el avance (revisa el límite por hora).');
+    }
     return await resp.json();
   }
 
+  async function deleteBlogPost(postId) {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/blog_posts?id=eq.${encodeURIComponent(postId)}`, {
+      method: 'DELETE',
+      headers: await getHeaders(true)
+    });
+    return resp.ok;
+  }
+
   return {
-    getConfig,
-    saveConfig,
     isConfigured,
     getSession,
     setSession,
+    ensureValidSession,
     signUp,
     signIn,
+    signOut,
     fetchMyProfile,
     fetchAllCRMLeads,
     updateLeadStage,
     fetchWellnessEvents,
     createWellnessEvent,
     fetchBlogPosts,
-    createBlogPost
+    createBlogPost,
+    deleteBlogPost
   };
 })();
