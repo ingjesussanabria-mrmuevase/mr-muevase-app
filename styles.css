@@ -63,22 +63,29 @@
   padding: 0;
 }
 
-html, body {
+html {
   width: 100%;
-  overflow-x: hidden;
+  height: auto;
+  overflow-y: auto;
+  scroll-behavior: smooth;
   background-color: var(--bg-canvas);
-  color: var(--text-main);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.5;
-  overscroll-behavior-y: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: radial-gradient(circle at top center, #161f38 0%, var(--bg-canvas) 45%);
+  width: 100%;
+  height: auto;
   min-height: 100vh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background-color: var(--bg-canvas);
+  background: radial-gradient(circle at top center, #161f38 0%, var(--bg-canvas) 45%);
+  color: var(--text-main);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
   padding-top: 112px;
-  padding-bottom: 92px;
+  padding-bottom: 96px;
 }
 
 h1, h2, h3, h4, .brand-title, .centerpiece-equation, .battery-percent-big, .hud-stat-pill {
@@ -440,7 +447,7 @@ h1, h2, h3, h4, .brand-title, .centerpiece-equation, .battery-percent-big, .hud-
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
 }
 
 .card-header-row {
@@ -2047,9 +2054,11 @@ input:focus, select:focus, textarea:focus {
   flex-direction: column;
   gap: 0.4rem;
   width: min(92vw, 420px);
+  pointer-events: none;
 }
 
 .toast {
+  pointer-events: auto;
   background: var(--bg-elevated);
   border: 1px solid var(--cyan);
   border-left: 5px solid var(--primary-container);
