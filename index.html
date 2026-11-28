@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://formsubmit.co https://*.supabase.co https://script.google.com https://script.googleusercontent.com;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://dswpqnzgsnryegwbwakm.supabase.co https://formsubmit.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" />
   <title>Mr. Muévase RPG | Felicidad = Progreso</title>
   <meta name="description" content="Comunidad Mr. Muévase por Jesús Sanabria. App móvil RPG, Eventos Wellness, Coach de Resumen Diario/Semanal y CRM Comunitario." />
   <link rel="manifest" href="manifest.json" />
@@ -34,7 +34,19 @@
 
       <div class="security-badge-bar">
         <span class="material-symbols-outlined" style="font-size:18px">verified_user</span>
-        <span>Contraseña protegida con PBKDF2 + SHA-256 y protección anti-bots activa</span>
+        <span>Autenticación en la nube (Supabase Auth + RLS) y protección anti-bots activa</span>
+      </div>
+
+      <!-- Barra de Sesión Activa con Botón Real de Cerrar Sesión -->
+      <div id="auth-active-session-bar" class="hidden" style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:10px;padding:0.65rem;margin-bottom:0.85rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+        <div style="font-size:0.78rem">
+          <strong id="auth-active-user-email" style="display:block;color:var(--cyan-light)"></strong>
+          <span style="color:var(--text-muted)">Sesión activa en la nube</span>
+        </div>
+        <div style="display:flex;gap:0.4rem">
+          <button type="button" id="btn-user-signout" class="btn-secondary-sm" style="border-color:var(--danger);color:#ffb4ab">🚪 Cerrar Sesión</button>
+          <button type="button" id="btn-close-auth-modal" class="btn-secondary-sm">✖ Volver</button>
+        </div>
       </div>
 
       <div class="auth-tabs-bar" role="tablist">
@@ -146,7 +158,7 @@
           <button type="button" id="btn-toggle-sound" class="btn-icon-circle" title="Sonido arcade" aria-label="Sonido">
             <span class="material-symbols-outlined" id="sound-icon-glyph">volume_up</span>
           </button>
-          <button type="button" id="btn-open-admin-gate" class="btn-admin-chip" title="Acceso Privado Admin CRM">
+          <button type="button" id="btn-open-admin-gate" class="btn-admin-chip hidden" title="Acceso Privado Admin CRM">
             🔐 Admin
           </button>
           <button type="button" id="btn-edit-profile" class="btn-icon-circle" title="Mi Cuenta / Cerrar Sesión" aria-label="Perfil">
@@ -1163,26 +1175,14 @@
         <button type="button" id="btn-close-admin-modal" class="btn-secondary-sm">✖ Cerrar</button>
       </div>
 
-      <!-- PASO A: PANTALLA DE LOGIN DEL ADMINISTRADOR -->
-      <div id="admin-auth-gate">
-        <p class="card-helper" id="admin-gate-helper">
-          Protegido con cifrado <strong>PBKDF2 + SHA-256</strong> y bloqueo automático tras 5 intentos fallidos.
-        </p>
-        <form id="admin-login-form">
-          <div class="form-group">
-            <label for="admin-pass-input" id="admin-pass-label">Contraseña de Administrador (Jesús Sanabria) *</label>
-            <input type="password" id="admin-pass-input" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="current-password" />
-          </div>
-          <p id="admin-auth-error" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
-          <button type="submit" id="btn-admin-unlock" class="btn-primary">🔓 Desbloquear Panel Admin CRM</button>
-        </form>
-      </div>
-
-      <!-- PASO B: PANEL ADMIN CRM DESBLOQUEADO -->
-      <div id="admin-crm-panel" class="hidden">
+      <!-- PANEL ADMIN CRM (VERIFICADO EXCLUSIVAMENTE POR SUPABASE ROLE='ADMIN') -->
+      <div id="admin-crm-panel">
         <div class="security-badge-bar" style="justify-content:space-between">
-          <span>✅ Sesión Admin Activa (Expira automáticamente en 15 min de inactividad)</span>
-          <button type="button" id="btn-admin-logout" class="btn-ghost-xs">🚪 Cerrar Sesión Admin</button>
+          <span id="supabase-status-pill">✅ Sesión Admin verificada por Supabase RLS (Leads solo en memoria, nunca en localStorage)</span>
+          <div style="display:flex;gap:0.4rem">
+            <button type="button" id="btn-sync-supabase-now" class="btn-ghost-xs">🔄 Sincronizar</button>
+            <button type="button" id="btn-admin-logout" class="btn-ghost-xs">🚪 Cerrar Sesión</button>
+          </div>
         </div>
 
         <div class="crm-stats-row">
@@ -1197,28 +1197,6 @@
           <div class="crm-stat-box">
             <strong id="crm-events-rsvp-count">0</strong>
             <span>Registros a Eventos</span>
-          </div>
-        </div>
-
-        <!-- Conexión Nube Supabase (CRM, Auth, Eventos y Blog en Tiempo Real) -->
-        <div style="background:rgba(0,227,253,0.08);padding:0.85rem;border-radius:12px;border:1px solid rgba(0,227,253,0.35);margin-bottom:0.9rem">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap">
-            <strong style="font-size:0.86rem;color:var(--cyan-light)">☁️ Nube Supabase (Base de Datos Global en Tiempo Real)</strong>
-            <span id="supabase-status-pill" class="pill-tag tag-yellow">Modo Local</span>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="admin-sb-url">Project URL (Supabase Settings ➔ API):</label>
-              <input type="url" id="admin-sb-url" placeholder="https://tuproyecto.supabase.co" />
-            </div>
-            <div class="form-group">
-              <label for="admin-sb-key">Publishable / Anon Key (pública):</label>
-              <input type="password" id="admin-sb-key" placeholder="eyJhbGciOi..." />
-            </div>
-          </div>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <button type="button" id="btn-save-supabase" class="btn-primary" style="width:auto;padding:0.48rem 0.85rem">☁️ Conectar Supabase</button>
-            <button type="button" id="btn-sync-supabase-now" class="btn-cyan" style="width:auto;padding:0.48rem 0.85rem">🔄 Sincronizar CRM y Eventos</button>
           </div>
         </div>
 
