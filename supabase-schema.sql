@@ -178,6 +178,11 @@ values
   ('🧘‍♂️ Meditación y Convivencia Sin Azúcar (Próximos)', 'Aviso en Vivo • Próximamente', 'Notificación Oficial de la Comunidad', 'Wellness & Comunidad', 'Las fechas especiales de meditación guiada y convivencias saludables se notificarán aquí en tiempo real.', 64)
 on conflict do nothing;
 
+-- 6. PERMISOS DE TABLA PARA ROLES ANON Y AUTHENTICATED (CONTROLADOS POR RLS)
+grant usage on schema public to anon, authenticated;
+grant select on public.wellness_events, public.blog_posts to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.leads_crm, public.wellness_events, public.event_rsvps, public.blog_posts to authenticated;
+
 -- =========================================================================
 -- IMPORTANTE: Después de registrarte con TU correo en la app, ejecuta esta
 -- consulta reemplazando TU_CORREO por tu correo real para convertirte en ADMIN:
