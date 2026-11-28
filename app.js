@@ -1,15 +1,19 @@
 // =========================================================================
-// MR. MUÉVASE — EL VIDEOJUEGO DE LA VIDA REAL (RPG V4)
-// Creado para Jesús Sanabria y la Comunidad Mr. Muévase
+// MR. MUÉVASE — STITCH HEROIC QUEST UI + LOGIN SEGURO + CRM + EVENTOS + COACH
+// Versión 5.0 — Hardening de Seguridad (PBKDF2, Anti-XSS, Anti-CSV Injection)
 // =========================================================================
 
-const STORAGE_KEY = 'mr_muevase_app_state_v4';
+const STORAGE_KEY = 'mr_muevase_app_state_v5';
+const ACCOUNTS_KEY = 'mr_muevase_accounts_v1';
+const ADMIN_CRED_KEY = 'mr_muevase_admin_cred_v1';
+const ADMIN_SESSION_KEY = 'mr_muevase_admin_session_v1';
+const LOGIN_ATTEMPTS_KEY = 'mr_muevase_login_lockout_v1';
 
 const HAPPINESS_HABITS_POOL = [
   'Dile "Te amo" mirándolo a los ojos o con un mensaje sincero a alguien importante para ti.',
   'Dale un abrazo de al menos 20 segundos a alguien que quieras hoy (libera oxitocina y paz).',
-  'Mándale un correo o mensaje de voz a una persona especial que hace mucho tiempo no ves.',
-  'Dedica 10 minutos hoy a algo que te haga genuinamente feliz (escuchar tu canción favorita, ver el cielo, sonreír frente al espejo).',
+  'Mándale un mensaje de voz a una persona especial que hace mucho tiempo no ves.',
+  'Dedica 10 minutos hoy a algo que te haga genuinamente feliz y sonríe frente al espejo.',
   'Perdona de corazón un resentimiento pasado para caminar más ligero hoy.',
   'Sorprende a alguien con un cumplido sincero y agradece un logro propio de esta semana.'
 ];
@@ -23,7 +27,7 @@ const DAILY_BOSSES = [
   {
     emoji: '🛋️',
     name: 'El Gigante del Sofá y la Apatía',
-    taunt: '“¡Quería que hoy no te movieras, pero tus pasos NEAT y tu postura me están derrotando!”'
+    taunt: '“¡Quería que hoy no te movieras, pero tus pasos NEAT me están derrotando!”'
   },
   {
     emoji: '🌧️',
@@ -33,56 +37,70 @@ const DAILY_BOSSES = [
 ];
 
 const LIGHTNING_QUESTS = [
-  '⚡ ¡Ponte de pie ahora mismo, saca el pecho con orgullo, levanta los brazos en V de victoria y respira profundo 5 veces!',
-  '💧 ¡Levántate por un vaso de agua natural fresca y bébelo agradeciendo a tu cuerpo por mantenerte vivo!',
-  '👟 ¡Camina o marcha en tu propio lugar durante 60 segundos con una sonrisa de campeón!',
-  '💌 ¡Abre tu WhatsApp y mándale un mensaje de cariño o gratitud a una persona que quieras mucho!',
-  '🪞 ¡Mírate en el espejo (o en la cámara de tu celular), sonríe y di en voz alta: "Soy poderoso y hoy cumplo mi palabra"!'
+  '⚡ ¡Ponte de pie, saca el pecho con orgullo, levanta los brazos en V y respira profundo 5 veces!',
+  '💧 ¡Levántate por un vaso de agua natural fresca y bébelo agradeciendo a tu cuerpo!',
+  '👟 ¡Marcha en tu propio lugar durante 60 segundos con una sonrisa de campeón!',
+  '💌 ¡Mándale un mensaje de cariño o gratitud a alguien que quieras mucho!',
+  '🪞 ¡Mírate al espejo, sonríe y di en voz alta: "Soy poderoso y hoy cumplo mi palabra"!'
 ];
 
 const SHOP_REWARDS = [
-  {
-    id: 'reward_music',
-    icon: '🎧',
-    title: '30 Minutos de mi Música o Serie Favorita sin culpa',
-    desc: 'Tiempo de descanso merecido después de cumplir tus pasos de bebé.',
-    cost: 40
-  },
-  {
-    id: 'reward_shield',
-    icon: '🛡️',
-    title: 'Escudo Protector de Racha (+1 Día de Impulso)',
-    desc: 'Protege y suma +1 día extra a tu contador de racha de constancia.',
-    cost: 60
-  },
-  {
-    id: 'reward_outfit',
-    icon: '👕',
-    title: 'Fondo para Ropa de mi Nueva Talla',
-    desc: 'Canje simbólico para apartar ahorro hacia la ropa que usarás en tu meta.',
-    cost: 100
-  },
-  {
-    id: 'reward_spa',
-    icon: '🛀',
-    title: 'Noche de Autocuidado y Descanso Rey/Reina',
-    desc: 'Ducha relajante, desconexión digital temprana y lectura o paz total.',
-    cost: 80
-  }
+  { id: 'reward_music', icon: '🎧', title: '30 Min de mi Música o Serie sin culpa', desc: 'Descanso merecido tras tus pasos de bebé.', cost: 40 },
+  { id: 'reward_shield', icon: '🛡️', title: 'Escudo Protector de Racha (+1 Día)', desc: 'Suma +1 día extra a tu contador de constancia.', cost: 60 },
+  { id: 'reward_spa', icon: '🛀', title: 'Noche de Autocuidado Rey/Reina', desc: 'Ducha relajante y descanso reparador temprano.', cost: 80 },
+  { id: 'reward_outfit', icon: '👕', title: 'Fondo para Ropa de mi Nueva Talla', desc: 'Ahorro simbólico para celebrar tu nueva talla.', cost: 100 }
 ];
 
 const MANIFESTO_TOPICS = {
-  poder:
-    '“¡Hoy será un día increíble! ¡Siempre me va bien! ¡Soy poderoso, tengo disciplina y todo conspira a mi favor!”',
-  salud:
-    '“¡Mi cuerpo sana, se desinflama y recupera su peso ideal con amor! Hoy elijo alimentos que me dan vida y movimiento que me hace feliz.”',
-  dinero:
-    '“¡Hoy abro las puertas a la abundancia económica! Mi energía alta crea oportunidades, prosperidad y bienestar para mí y mi familia.”',
-  pareja:
-    '“¡Doy y recibo amor sano, bonito y sincero! Empiezo amándome a mí mismo y atraigo relaciones llenas de paz, respeto y alegría.”',
-  exito:
-    '“¡Hoy avanzo con enfoque total en mis proyectos y mi trabajo! Donde pongo mi atención y mi disciplina, cosecho grandes resultados.”'
+  poder: '“¡Hoy será un día increíble! ¡Siempre me va bien! ¡Soy poderoso, tengo disciplina y todo conspira a mi favor!”',
+  salud: '“¡Mi cuerpo sana, se desinflama y recupera su peso ideal con amor! Hoy elijo comida real y movimiento alegre.”',
+  dinero: '“¡Hoy abro las puertas a la abundancia económica! Mi energía alta crea oportunidades y prosperidad.”',
+  pareja: '“¡Doy y recibo amor sano y sincero! Empiezo amándome a mí mismo y atraigo relaciones llenas de paz.”',
+  exito: '“¡Hoy avanzo con enfoque total en mis proyectos! Donde pongo mi disciplina, cosecho grandes resultados.”'
 };
+
+const INITIAL_WELLNESS_EVENTS = [
+  {
+    id: 'evt-live-oficial',
+    title: '🔥 En Vivo de Entrenamiento Mr. Muévase',
+    date: 'Lun a Vie y Dom • 19:30 hrs (CDMX)',
+    location: 'TikTok Live @mr_muevase (Sábado descanso)',
+    category: 'Live Entrenamiento',
+    desc: 'Entrenamiento adaptado en comunidad de Lunes a Viernes y Domingos a las 19:30 hrs (hora CDMX). ¡Solo descansamos los sábados!',
+    attendees: 185,
+    joined: false
+  },
+  {
+    id: 'evt-caminata-am',
+    title: '👟 Salida a Caminar en Grupo — Turno Mañana',
+    date: 'Sábados • 09:00 hrs (CDMX)',
+    location: 'Salida Comunitaria 3K / 5K (Pasos de Bebé)',
+    category: 'Caminata Grupal',
+    desc: 'Salida sabatina matutina adaptada para todos los niveles (Grado I, II, III y familias). ¡A caminar, convivir y sumar pasos NEAT juntos!',
+    attendees: 48,
+    joined: false
+  },
+  {
+    id: 'evt-caminata-pm',
+    title: '🌇 Salida a Caminar en Grupo — Turno Tarde',
+    date: 'Sábados • 17:00 hrs (CDMX)',
+    location: 'Salida Comunitaria 3K / 5K (Pasos de Bebé)',
+    category: 'Caminata Grupal',
+    desc: '¿No pudiste en la mañana? Únete a la salida sabatina de las 17:00 hrs para cerrar el sábado en movimiento y comunidad.',
+    attendees: 36,
+    joined: false
+  },
+  {
+    id: 'evt-proximos-wellness',
+    title: '🧘‍♂️ Meditación y Convivencia Sin Azúcar (Próximos)',
+    date: 'Aviso en Vivo • Próximamente',
+    location: 'Notificación Oficial de la Comunidad',
+    category: 'Wellness & Comunidad',
+    desc: 'Las fechas especiales de meditación guiada y comidas/convivencias saludables se notificarán directamente aquí en la app para toda la tribu.',
+    attendees: 64,
+    joined: false
+  }
+];
 
 const INITIAL_BLOG_POSTS = [
   {
@@ -93,14 +111,13 @@ const INITIAL_BLOG_POSTS = [
     milestone: '🔥 -48 Kilos en 2026 | Pila en Verde',
     title: '¡Bienvenidos a la comunidad más grande del mundo! Cómo bajé 48 kilos cambiando mi mente y mis hábitos',
     content:
-      '¡Familia Mr. Muévase! Creé este espacio desde mi propia vivencia. En este 2026 he logrado bajar 48 kilos basándome en mentalidad, ejercicios adaptados, comida sencilla (cero azúcar y cero ultraprocesados) y mucha disciplina.\n\nAprendí que bajar de peso es consecuencia de sentirte feliz, pleno y con objetivos claros en la vida. Porque FELICIDAD = PROGRESO. Hoy te invito a jugar el juego de tu vida real llenando tu Pila Diaria con nuestros 3 pilares: Fisiología, Enfoque y Lenguaje. ¡Pasos de bebé, porque esta carrera es para siempre!',
-    date: 'Hoy • Historia Destacada',
+      '¡Familia Mr. Muévase! En este 2026 logré bajar 48 kilos con mentalidad, ejercicios adaptados, comida sencilla (cero azúcar y cero ultraprocesados) y disciplina.\n\nRecuerda: FELICIDAD = PROGRESO. Usa tus 3 Pilares, súmate a los Eventos Wellness y revisa tu resumen con el Agente Coach cada día.',
+    date: 'Historia Destacada',
     featured: true,
     image: '',
     reactions: { fire: 148, heart: 215, clap: 96 },
     comments: [
-      { author: 'Laura M.', text: '¡Qué gran inspiración Jesús! Hoy empiezo mis primeros 3,000 pasos.' },
-      { author: 'Carlos R. (Grado II)', text: 'El enfoque de no azúcar y pasos de bebé me cambió la vida. ¡Vamos con todo!' }
+      { author: 'Laura M.', text: '¡Qué gran inspiración Jesús! Ya me registré a la caminata 3K.' }
     ]
   },
   {
@@ -109,45 +126,13 @@ const INITIAL_BLOG_POSTS = [
     profileTag: 'Titán Grado II • Nivel 3',
     category: 'Avance de Peso y Hábitos',
     milestone: '🪜 5,000 pasos diarios + -6.5 kg',
-    title: 'Pasé de no querer levantarme a cumplir mis 5K pasos y derrotar al Jefe del Día',
+    title: 'Derroté al Monstruo del Azúcar 21 días seguidos',
     content:
-      'Siempre había intentado dietas extremas y las abandonaba a las dos semanas. Con la Posición de Poder cada mañana y viendo cómo le bajo vida al Monstruo del Azúcar con cada check, hoy cumplo 21 días seguidos sin refrescos. ¡Mi pila de felicidad hoy terminó en VERDE!',
+      'Con la Posición de Poder cada mañana y el modo Paso a Paso en mi celular, hoy cumplo 3 semanas sin refrescos. ¡Mi Pila de Felicidad terminó en VERDE!',
     date: 'Hace 3 horas',
     featured: false,
     image: '',
     reactions: { fire: 34, heart: 49, clap: 28 },
-    comments: [
-      { author: 'Jesús Sanabria (Mr. Muévase)', text: '¡Eso es todo Roberto! Pecho orgulloso, paso a paso. ¡Felicidades!' }
-    ]
-  },
-  {
-    id: 'post-3',
-    author: 'Elena Vargas',
-    profileTag: 'Guerrera Grado I • Nivel 2',
-    category: 'Sin Azúcar / Recetas',
-    milestone: '🥗 14 días No Azúcar y No Ultraprocesados',
-    title: 'Mi cena sencilla en 10 minutos + Restaurante aliado donde piden todo natural',
-    content:
-      'Para quienes creen que comer sano es caro o difícil: hoy cené pechuga a la plancha con aguacate, verduras al vapor y agua mineral con limón. ¡Sencillo, delicioso y cumpliendo las 2 reglas de oro del pilar de Lenguaje!',
-    date: 'Ayer',
-    featured: false,
-    image: '',
-    reactions: { fire: 29, heart: 41, clap: 19 },
-    comments: []
-  },
-  {
-    id: 'post-4',
-    author: 'Miguel Ángel Torres',
-    profileTag: 'Buscador de Felicidad • Networking',
-    category: 'Networking y Apoyo',
-    milestone: '🤝 Grupo de caminata y Live de TikTok',
-    title: '¿Quién se suma hoy al Live de TikTok de @mr_muevase para hacer la rutina juntos?',
-    content:
-      'Hoy hice mi Hoja Final del Día (Reflexión) y me di cuenta de que moverme acompañado me da el doble de impulso. También le hablé a un amigo con el que estaba distanciado (Terminación) y siento una paz enorme. ¡Nos vemos en el Live!',
-    date: 'Hace 1 día',
-    featured: false,
-    image: '',
-    reactions: { fire: 22, heart: 31, clap: 17 },
     comments: []
   }
 ];
@@ -160,12 +145,14 @@ const defaultState = {
   bossIndex: 0,
   leadsDatabase: [
     {
-      date: '14/11/2026',
+      id: 'lead-founder',
+      date: '27/11/2026',
       name: 'Jesús Sanabria (Fundador)',
       email: 'contacto@mrmuevase.com',
-      phone: '+52 55 0000 0000',
+      phone: '5215500000000',
       profile: 'Fundador Mr. Muévase',
-      goalKg: '-48 kg logrados en 2026 • Cambiar al mundo'
+      goalKg: '-48 kg logrados en 2026',
+      stage: '⭐ Miembro Activo'
     }
   ],
   adminConfig: {
@@ -173,12 +160,12 @@ const defaultState = {
     ownerWhatsapp: '',
     webhookUrl: ''
   },
+  wellnessEvents: INITIAL_WELLNESS_EVENTS,
   streak: 1,
   photoDataUrl: '',
   visionKgText: 'Meta: -25 kg • Delgado y Feliz',
-  futureVisionText:
-    'Me veo frente al espejo con mi ropa favorita, ligero, lleno de energía, con pecho orgulloso y una sonrisa de victoria.',
-  visionTraits: ['✨ Delgado y Ligero', '😁 Sonrisa de Orgullo', '⚡ Lleno de Energía'],
+  futureVisionText: 'Frente al espejo con mi ropa favorita, ligero, ágil y con sonrisa de victoria.',
+  visionTraits: ['✨ Delgado y Ligero', '😁 Sonrisa de Orgullo'],
   activeManifestTopic: 'poder',
   stepsGoal: 3000,
   currentSteps: 1500,
@@ -214,11 +201,11 @@ const defaultState = {
   inputs: {
     fisEjercicio: '',
     fisExtra: '',
-    goalShortText: 'Caminar 3,000 pasos diarios y cero refrescos esta semana',
+    goalShortText: 'Caminar 3,000 pasos diarios y cero refrescos',
     goalShortPct: 40,
-    goalMediumText: 'Bajar mis primeros 12 kg y dominar los 5,000 pasos sin fatiga',
+    goalMediumText: 'Bajar mis primeros 12 kg y dominar 5K pasos',
     goalMediumPct: 25,
-    goalLongText: 'Vivir en mi peso saludable como en mi Espejo del Futuro, pleno y feliz',
+    goalLongText: 'Vivir en mi peso ideal para siempre',
     goalLongPct: 15,
     enfImpulsoMinimo: '',
     enfTerminacion: '',
@@ -241,14 +228,12 @@ const defaultState = {
   },
   releasedBurdens: ['Perdoné mis intentos pasados y empecé desde el amor.'],
   victoriesWall: ['Elegí entrar a Mr. Muévase y dar mi primer paso de bebé.'],
-  reminderEnabled: true,
-  reminderFrequency: 'midday',
   blogPosts: INITIAL_BLOG_POSTS,
   weekendInventories: [
     {
       date: 'Semana Inicial • Comunidad Mr. Muévase',
-      wins: 'Tomé la decisión de cambiar mi vida, definí mis objetivos a corto, mediano y largo plazo y empecé con pasos de bebé.',
-      improve: 'Subir 500 pasos más cada día y preparar mi agua natural desde la mañana.',
+      wins: 'Tomé la decisión de cambiar mi vida y empecé con pasos de bebé.',
+      improve: 'Subir 500 pasos más cada día y preparar agua natural.',
       weightNote: 'Primeros cambios en desinflamación y mucha esperanza.'
     }
   ],
@@ -263,21 +248,140 @@ let ritualInterval = null;
 let questTimerInterval = null;
 let pendingBlogImageData = '';
 let audioCtx = null;
+let lastExternalSubmitAt = 0;
+let currentCoachMode = 'daily';
 
+// =========================================================================
+// SEGURIDAD: CRIPTOGRAFÍA WEB CRYPTO (PBKDF2 + SHA-256) Y SANITIZACIÓN
+// =========================================================================
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeImageDataUrl(url) {
+  if (typeof url !== 'string') return false;
+  return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url);
+}
+
+function isValidHttpsUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeCsvCell(value) {
+  let str = String(value ?? '').replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = "'" + str; // Previene CSV Formula Injection en Excel
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function bytesToHex(bytes) {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  const arr = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < arr.length; i++) {
+    arr[i] = parseInt(hex.substr(i * 2, 2), 16);
+  }
+  return arr;
+}
+
+async function hashPasswordPBKDF2(password, existingSaltHex = null) {
+  const enc = new TextEncoder();
+  const salt = existingSaltHex ? hexToBytes(existingSaltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derivedBits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return {
+    saltHex: bytesToHex(salt),
+    hashHex: bytesToHex(new Uint8Array(derivedBits))
+  };
+}
+
+function getLockoutInfo(scope) {
+  try {
+    const all = JSON.parse(localStorage.getItem(LOGIN_ATTEMPTS_KEY) || '{}');
+    return all[scope] || { fails: 0, lockedUntil: 0 };
+  } catch {
+    return { fails: 0, lockedUntil: 0 };
+  }
+}
+
+function recordAuthAttempt(scope, success) {
+  try {
+    const all = JSON.parse(localStorage.getItem(LOGIN_ATTEMPTS_KEY) || '{}');
+    if (success) {
+      all[scope] = { fails: 0, lockedUntil: 0 };
+    } else {
+      const cur = all[scope] || { fails: 0, lockedUntil: 0 };
+      cur.fails += 1;
+      if (cur.fails >= 5) {
+        cur.lockedUntil = Date.now() + 5 * 60 * 1000; // 5 minutos de bloqueo
+        cur.fails = 0;
+      }
+      all[scope] = cur;
+    }
+    localStorage.setItem(LOGIN_ATTEMPTS_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+function compressImageToSafeDataUrl(file, maxWidth = 640) {
+  return new Promise((resolve, reject) => {
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      reject(new Error('Formato no permitido. Usa PNG, JPG, WEBP o GIF.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const outUrl = canvas.toDataURL('image/webp', 0.82);
+        resolve(outUrl);
+      };
+      img.onerror = () => reject(new Error('No se pudo procesar la imagen.'));
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// =========================================================================
+// CARGA Y GUARDADO DE ESTADO
+// =========================================================================
 function loadState() {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem('mr_muevase_app_state_v3') ||
-      localStorage.getItem('mr_muevase_app_state_v2') ||
-      localStorage.getItem('mr_muevase_app_state_v1');
+      localStorage.getItem('mr_muevase_app_state_v4') ||
+      localStorage.getItem('mr_muevase_app_state_v3');
     if (!raw) return structuredClone(defaultState);
     const parsed = JSON.parse(raw);
     return {
       ...structuredClone(defaultState),
       ...parsed,
-      xp: typeof parsed.xp === 'number' ? parsed.xp : 50,
-      coins: typeof parsed.coins === 'number' ? parsed.coins : 50,
+      xp: Number(parsed.xp) || 50,
+      coins: Number(parsed.coins) || 50,
       adminConfig: { ...defaultState.adminConfig, ...(parsed.adminConfig || {}) },
       checks: { ...defaultState.checks, ...(parsed.checks || {}) },
       subChecks: {
@@ -288,10 +392,14 @@ function loadState() {
       },
       inputs: { ...defaultState.inputs, ...(parsed.inputs || {}) },
       visionTraits: Array.isArray(parsed.visionTraits) ? parsed.visionTraits : defaultState.visionTraits,
+      wellnessEvents:
+        parsed.wellnessEvents?.length && parsed.wellnessEvents.some((e) => e.id === 'evt-live-oficial')
+          ? parsed.wellnessEvents
+          : INITIAL_WELLNESS_EVENTS,
       leadsDatabase: parsed.leadsDatabase?.length ? parsed.leadsDatabase : defaultState.leadsDatabase,
       blogPosts: parsed.blogPosts?.length ? parsed.blogPosts : INITIAL_BLOG_POSTS
     };
-  } catch (e) {
+  } catch {
     return structuredClone(defaultState);
   }
 }
@@ -300,91 +408,79 @@ function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {
-    console.warn('No se pudo guardar en localStorage:', e);
+    console.warn('Error guardando estado:', e);
   }
 }
 
 // =========================================================================
-// MOTOR DE SONIDO DE VIDEOJUEGO (WEB AUDIO API SIN ARCHIVOS EXTERNOS)
+// AUDIO ARCADE & CELEBRACIONES
 // =========================================================================
 function playGameSound(type = 'coin') {
   if (!state.soundEnabled) return;
   try {
     if (!audioCtx) {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      audioCtx = new AudioContextClass();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     const now = audioCtx.currentTime;
     if (type === 'coin') {
-      // Sonido clásico de moneda / XP (B5 -> E6)
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(987.77, now);
       osc.frequency.setValueAtTime(1318.51, now + 0.08);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 0.35);
-    } else if (type === 'fanfare') {
-      // Fanfarria de victoria / nivel (C5 -> E5 -> G5 -> C6)
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
+      osc.stop(now + 0.32);
+    } else {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-        gain.gain.setValueAtTime(0.16, now + idx * 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.28);
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.14, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start(now + idx * 0.09);
-        osc.stop(now + idx * 0.09 + 0.28);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.25);
       });
     }
-  } catch (e) {
-    // Ignorar si el navegador bloquea audio antes del primer clic
-  }
+  } catch {}
 }
 
 function awardXPAndCoins(xpAmount, coinsAmount, reasonText = '') {
-  state.xp = Math.max(0, (state.xp || 0) + xpAmount);
-  state.coins = Math.max(0, (state.coins || 0) + coinsAmount);
+  state.xp = Math.max(0, (Number(state.xp) || 0) + xpAmount);
+  state.coins = Math.max(0, (Number(state.coins) || 0) + coinsAmount);
   saveState();
-
   playGameSound(xpAmount >= 50 ? 'fanfare' : 'coin');
-  spawnFloatingXPPopup(`+${xpAmount} XP  +${coinsAmount} 🪙`);
+  spawnFloatingXPPopup(`+${xpAmount} XP • +${coinsAmount} 🪙`);
 
-  // Animación de impacto al Jefe del Día
   const bossBox = document.getElementById('rpg-boss-box');
   if (bossBox) {
     bossBox.classList.remove('boss-hit');
     void bossBox.offsetWidth;
     bossBox.classList.add('boss-hit');
   }
-
   updateBatteryUI();
   renderArcadeView();
-  if (reasonText) {
-    showToast(`${reasonText} (+${xpAmount} XP, +${coinsAmount} 🪙)`);
-  }
+  renderCoachSummary(currentCoachMode);
+  if (reasonText) showToast(`${reasonText} (+${xpAmount} XP, +${coinsAmount} 🪙)`);
 }
 
 function spawnFloatingXPPopup(text) {
   const popup = document.createElement('div');
   popup.className = 'floating-xp-popup';
   popup.textContent = text;
-  popup.style.left = `${40 + Math.random() * 20}%`;
-  popup.style.top = '35%';
+  popup.style.left = `${36 + Math.random() * 24}%`;
+  popup.style.top = '32%';
   document.body.appendChild(popup);
-  setTimeout(() => popup.remove(), 1250);
+  setTimeout(() => popup.remove(), 1200);
 }
 
 function showToast(message) {
@@ -394,33 +490,31 @@ function showToast(message) {
   toast.className = 'toast';
   toast.textContent = message;
   container.appendChild(toast);
-  setTimeout(() => {
-    toast.remove();
-  }, 3600);
+  setTimeout(() => toast.remove(), 3500);
 }
 
 function launchConfetti() {
   const layer = document.getElementById('celebration-fx-layer');
   if (!layer) return;
-  const colors = ['#f25c22', '#ffb703', '#00b4ac', '#10b981', '#6d28d9'];
-  for (let i = 0; i < 36; i++) {
+  const colors = ['#f25c22', '#ffd028', '#00e3fd', '#17b890', '#8b5cf6'];
+  for (let i = 0; i < 32; i++) {
     const piece = document.createElement('div');
     piece.className = 'confetti-piece';
     piece.style.left = `${Math.random() * 100}%`;
     piece.style.background = colors[i % colors.length];
-    piece.style.animationDelay = `${Math.random() * 0.4}s`;
+    piece.style.animationDelay = `${Math.random() * 0.35}s`;
     layer.appendChild(piece);
-    setTimeout(() => piece.remove(), 2500);
+    setTimeout(() => piece.remove(), 2400);
   }
 }
 
 // =========================================================================
-// INICIALIZACIÓN DE LA APP
+// ARRANQUE PRINCIPAL
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
-  initAuthAndLeadsDB();
-  initTabs();
-  initMobilePillarSwitcher();
+  initSecureAuth();
+  initAdminCRMPanel();
+  initNavigationTabs();
   initRPGArenaAndRoulette();
   initVisionMirror();
   initChecklistsAndInputs();
@@ -429,6 +523,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initNEATSteps();
   initTimersAndExactMeditation();
   initScheduleModeSync();
+  initWellnessEvents();
+  initCoachSummaryAgent();
   initBlog();
   initHistoryAndInventory();
   updateBatteryUI();
@@ -436,10 +532,631 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // =========================================================================
-// 1. ARENA RPG: SONIDO, JEFE DEL DÍA, RULETA DE MISIÓN Y SALA DE TROFEOS
+// 1. LOGIN SEGURO CON USUARIO Y CONTRASEÑA (PBKDF2 + ANTI-BOT)
+// =========================================================================
+function initSecureAuth() {
+  const authModal = document.getElementById('auth-modal');
+  const regForm = document.getElementById('register-form');
+  const loginForm = document.getElementById('login-form');
+  const tabBtns = document.querySelectorAll('.auth-tab-btn');
+  const btnProfile = document.getElementById('btn-edit-profile');
+  const regErr = document.getElementById('reg-error-msg');
+  const loginErr = document.getElementById('login-error-msg');
+
+  if (!state.user) {
+    authModal.classList.remove('hidden');
+  } else {
+    updateUserHeaderUI();
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.authtab;
+      tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+      regForm.classList.toggle('hidden', target !== 'register');
+      loginForm.classList.toggle('hidden', target !== 'login');
+      regErr.classList.add('hidden');
+      loginErr.classList.add('hidden');
+    });
+  });
+
+  btnProfile.addEventListener('click', () => {
+    if (state.user) {
+      document.getElementById('login-email').value = state.user.email || '';
+    }
+    authModal.classList.remove('hidden');
+  });
+
+  // Registro con contraseña cifrada (PBKDF2 + SHA-256)
+  regForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    regErr.classList.add('hidden');
+
+    // Honeypot anti-bots
+    const hp = document.getElementById('reg-website-hp').value;
+    if (hp) return;
+
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    const phone = document.getElementById('reg-phone').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const confirmPwd = document.getElementById('reg-password-confirm').value;
+    const profile = document.getElementById('reg-profile').value;
+    const goalKg = document.getElementById('reg-goal-kg').value.trim() || 'Sentirme pleno, delgado y feliz';
+
+    if (password.length < 8) {
+      regErr.textContent = '⚠️ La contraseña debe tener al menos 8 caracteres.';
+      regErr.classList.remove('hidden');
+      return;
+    }
+    if (password !== confirmPwd) {
+      regErr.textContent = '⚠️ Las contraseñas no coinciden.';
+      regErr.classList.remove('hidden');
+      return;
+    }
+
+    const { saltHex, hashHex } = await hashPasswordPBKDF2(password);
+    const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
+    accounts[email] = { name, email, phone, profile, goalKg, saltHex, hashHex, createdAt: Date.now() };
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+
+    const newLead = {
+      id: 'lead-' + Date.now(),
+      date: new Date().toLocaleDateString('es-MX'),
+      name,
+      email,
+      phone,
+      profile,
+      goalKg,
+      stage: '🆕 Nuevo Ingreso'
+    };
+
+    state.user = newLead;
+    state.visionKgText = `🎯 Meta: ${goalKg}`;
+    const vKg = document.getElementById('vision-kg-input');
+    if (vKg) vKg.value = state.visionKgText;
+
+    const existingIdx = state.leadsDatabase.findIndex((l) => l.email.toLowerCase() === email);
+    if (existingIdx >= 0) {
+      state.leadsDatabase[existingIdx] = { ...state.leadsDatabase[existingIdx], ...newLead };
+    } else {
+      state.leadsDatabase.unshift(newLead);
+    }
+
+    saveState();
+    updateUserHeaderUI();
+    renderVisionCard();
+    renderCRMLeadsTable();
+    authModal.classList.add('hidden');
+    regForm.reset();
+    launchConfetti();
+    awardXPAndCoins(50, 25, `🔐 ¡Cuenta creada con éxito, ${name}!`);
+
+    await notifyOwnerOfNewLead(newLead);
+  });
+
+  // Login con verificación PBKDF2 y bloqueo tras 5 intentos fallidos
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginErr.classList.add('hidden');
+
+    const lock = getLockoutInfo('user_login');
+    if (lock.lockedUntil > Date.now()) {
+      const mins = Math.ceil((lock.lockedUntil - Date.now()) / 60000);
+      loginErr.textContent = `🔒 Demasiados intentos fallidos. Intenta de nuevo en ${mins} min.`;
+      loginErr.classList.remove('hidden');
+      return;
+    }
+
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+    const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
+    const acc = accounts[email];
+
+    if (!acc) {
+      recordAuthAttempt('user_login', false);
+      loginErr.textContent = '❌ Correo o contraseña incorrectos.';
+      loginErr.classList.remove('hidden');
+      return;
+    }
+
+    const { hashHex } = await hashPasswordPBKDF2(password, acc.saltHex);
+    if (hashHex !== acc.hashHex) {
+      recordAuthAttempt('user_login', false);
+      loginErr.textContent = '❌ Correo o contraseña incorrectos.';
+      loginErr.classList.remove('hidden');
+      return;
+    }
+
+    recordAuthAttempt('user_login', true);
+    state.user = {
+      name: acc.name,
+      email: acc.email,
+      phone: acc.phone,
+      profile: acc.profile,
+      goalKg: acc.goalKg
+    };
+    saveState();
+    updateUserHeaderUI();
+    authModal.classList.add('hidden');
+    loginForm.reset();
+    showToast(`🔐 ¡Bienvenido de vuelta, ${acc.name}!`);
+  });
+}
+
+// =========================================================================
+// 2. ADMIN USER CRM PROTEGIDO (PBKDF2 + TIMEOUT 15 MIN + SECUENCIAS ANTI-BANEO)
+// =========================================================================
+function isAdminSessionValid() {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    return s.expiresAt && s.expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function refreshAdminSession() {
+  sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ expiresAt: Date.now() + 15 * 60 * 1000 }));
+}
+
+function initAdminCRMPanel() {
+  const btnOpen = document.getElementById('btn-open-admin-gate');
+  const modal = document.getElementById('admin-crm-modal');
+  const btnClose = document.getElementById('btn-close-admin-modal');
+  const gateDiv = document.getElementById('admin-auth-gate');
+  const panelDiv = document.getElementById('admin-crm-panel');
+  const loginForm = document.getElementById('admin-login-form');
+  const errEl = document.getElementById('admin-auth-error');
+  const passLabel = document.getElementById('admin-pass-label');
+  const unlockBtn = document.getElementById('btn-admin-unlock');
+  const btnLogout = document.getElementById('btn-admin-logout');
+  const btnSaveCfg = document.getElementById('btn-save-admin-config');
+  const btnExportCsv = document.getElementById('btn-export-csv');
+  const createEventForm = document.getElementById('admin-create-event-form');
+
+  const syncAdminView = () => {
+    const hasCred = !!localStorage.getItem(ADMIN_CRED_KEY);
+    if (!hasCred) {
+      passLabel.textContent = 'Crea tu Contraseña Maestra de Administrador (Jesús, mín. 8 caracteres) *';
+      unlockBtn.textContent = '🔐 Crear Contraseña Admin y Entrar';
+    } else {
+      passLabel.textContent = 'Contraseña de Administrador (Jesús Sanabria) *';
+      unlockBtn.textContent = '🔓 Desbloquear Panel Admin CRM';
+    }
+
+    if (isAdminSessionValid()) {
+      refreshAdminSession();
+      gateDiv.classList.add('hidden');
+      panelDiv.classList.remove('hidden');
+      document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
+      document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
+      document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
+      renderCRMLeadsTable();
+    } else {
+      gateDiv.classList.remove('hidden');
+      panelDiv.classList.add('hidden');
+    }
+  };
+
+  btnOpen.addEventListener('click', () => {
+    errEl.classList.add('hidden');
+    document.getElementById('admin-pass-input').value = '';
+    syncAdminView();
+    modal.classList.remove('hidden');
+  });
+
+  btnClose.addEventListener('click', () => modal.classList.add('hidden'));
+
+  btnLogout.addEventListener('click', () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    syncAdminView();
+    showToast('🚪 Sesión de Administrador cerrada con seguridad.');
+  });
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.classList.add('hidden');
+
+    const lock = getLockoutInfo('admin_login');
+    if (lock.lockedUntil > Date.now()) {
+      const mins = Math.ceil((lock.lockedUntil - Date.now()) / 60000);
+      errEl.textContent = `🔒 Acceso Admin bloqueado por seguridad. Intenta en ${mins} min.`;
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const pwd = document.getElementById('admin-pass-input').value;
+    if (pwd.length < 8) {
+      errEl.textContent = '⚠️ Usa al menos 8 caracteres.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const storedRaw = localStorage.getItem(ADMIN_CRED_KEY);
+    if (!storedRaw) {
+      const hashed = await hashPasswordPBKDF2(pwd);
+      localStorage.setItem(ADMIN_CRED_KEY, JSON.stringify(hashed));
+      refreshAdminSession();
+      syncAdminView();
+      showToast('🔐 Contraseña de Administrador guardada con cifrado PBKDF2.');
+      return;
+    }
+
+    const stored = JSON.parse(storedRaw);
+    const { hashHex } = await hashPasswordPBKDF2(pwd, stored.saltHex);
+    if (hashHex !== stored.hashHex) {
+      recordAuthAttempt('admin_login', false);
+      errEl.textContent = '❌ Contraseña de Administrador incorrecta.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    recordAuthAttempt('admin_login', true);
+    refreshAdminSession();
+    syncAdminView();
+    showToast('✅ Panel Admin CRM desbloqueado.');
+  });
+
+  btnSaveCfg.addEventListener('click', () => {
+    const webhookVal = document.getElementById('admin-webhook-url').value.trim();
+    if (webhookVal && !isValidHttpsUrl(webhookVal)) {
+      showToast('⚠️ El Webhook debe empezar con https:// por seguridad.');
+      return;
+    }
+    state.adminConfig.ownerEmail = document.getElementById('admin-owner-email').value.trim();
+    state.adminConfig.ownerWhatsapp = document.getElementById('admin-owner-whatsapp').value.replace(/\D/g, '');
+    state.adminConfig.webhookUrl = webhookVal;
+    saveState();
+    showToast('✅ Configuración Admin CRM guardada.');
+  });
+
+  btnExportCsv.addEventListener('click', exportLeadsToCSV);
+
+  createEventForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('evt-title').value.trim();
+    const date = document.getElementById('evt-date').value.trim();
+    const location = document.getElementById('evt-location').value.trim();
+    const category = document.getElementById('evt-category').value;
+    if (!title || !date || !location) return;
+
+    state.wellnessEvents.unshift({
+      id: 'evt-' + Date.now(),
+      title,
+      date,
+      location,
+      category,
+      desc: 'Evento oficial publicado desde el Admin de Mr. Muévase. ¡Acompáñanos a movernos en comunidad!',
+      attendees: 1,
+      joined: true
+    });
+    saveState();
+    createEventForm.reset();
+    renderWellnessEvents();
+    renderCRMLeadsTable();
+    showToast('🗓️ ¡Nuevo Evento Wellness publicado en la app!');
+  });
+}
+
+function renderCRMLeadsTable() {
+  const tbody = document.getElementById('leads-table-body');
+  if (!tbody) return;
+
+  const leads = state.leadsDatabase || [];
+  const totalEl = document.getElementById('crm-total-leads');
+  const welcomedEl = document.getElementById('crm-welcomed-count');
+  const rsvpEl = document.getElementById('crm-events-rsvp-count');
+
+  if (totalEl) totalEl.textContent = leads.length;
+  if (welcomedEl) welcomedEl.textContent = leads.filter((l) => l.stage && l.stage !== '🆕 Nuevo Ingreso').length;
+  if (rsvpEl) rsvpEl.textContent = (state.wellnessEvents || []).reduce((acc, ev) => acc + (Number(ev.attendees) || 0), 0);
+
+  tbody.innerHTML = leads
+    .map((l, idx) => {
+      const stage = l.stage || '🆕 Nuevo Ingreso';
+      return `
+      <tr>
+        <td>${escapeHtml(l.date)}</td>
+        <td><strong>${escapeHtml(l.name)}</strong><br/><small style="color:var(--text-muted)">${escapeHtml(l.profile)}</small></td>
+        <td>${escapeHtml(l.email)}<br/><small>${escapeHtml(l.phone)}</small></td>
+        <td><span class="pill-tag tag-turquoise">${escapeHtml(stage)}</span></td>
+        <td>
+          <div class="crm-seq-btns">
+            <button type="button" class="btn-crm-wa" data-seq="welcome" data-idx="${idx}">👋 Bienvenida</button>
+            <button type="button" class="btn-crm-wa" data-seq="day3" data-idx="${idx}">📅 Día 3</button>
+            <button type="button" class="btn-crm-wa" data-seq="weekly" data-idx="${idx}">🔥 Semanal</button>
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  tbody.querySelectorAll('.btn-crm-wa').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const seq = btn.dataset.seq;
+      const lead = state.leadsDatabase[idx];
+      if (!lead) return;
+
+      const cleanPhone = String(lead.phone || '').replace(/\D/g, '');
+      const firstName = (lead.name || 'Campeón').split(' ')[0];
+      let msg = '';
+
+      if (seq === 'welcome') {
+        msg = `¡Hola ${firstName}! 🔥 Soy Jesús Sanabria (Mr. Muévase). ¡Bienvenido(a) a la comunidad más grande del mundo! Vi que tu meta es: "${lead.goalKg}". Recuerda: Felicidad = Progreso. ¿Ya hiciste tu Posición de Poder hoy?`;
+        lead.stage = '👋 Bienvenida Enviada';
+      } else if (seq === 'day3') {
+        msg = `¡Hola ${firstName}! ⚡ ¿Cómo vas en tu Día 3 en Mr. Muévase? Recuerda ir con pasos de bebé (cero azúcar, cero ultraprocesados y tus pasos NEAT). ¡Cuéntame cómo va tu Pila de Felicidad hoy!`;
+        lead.stage = '📅 En Seguimiento';
+      } else {
+        msg = `¡Hola ${firstName}! 🏆 Llegó el momento del Resumen Semanal en Mr. Muévase. Entra a la pestaña "Coach IA" de la app para ver tu resumen, llena tu Inventario de Fin de Semana y súmate a nuestra próxima salida grupal Wellness. ¡Vamos con todo!`;
+        lead.stage = '⭐ Miembro Activo';
+      }
+
+      saveState();
+      renderCRMLeadsTable();
+      const waUrl = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast(`💬 Secuencia "${seq}" lista para enviar a ${firstName} (1 clic anti-baneo).`);
+    });
+  });
+}
+
+async function notifyOwnerOfNewLead(lead) {
+  const now = Date.now();
+  if (now - lastExternalSubmitAt < 60000) return; // Cooldown anti-spam de 60s
+  lastExternalSubmitAt = now;
+
+  if (state.adminConfig.ownerEmail) {
+    try {
+      await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(state.adminConfig.ownerEmail)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          _subject: `🔥 Nuevo ingreso Mr. Muévase CRM: ${lead.name}`,
+          Nombre: lead.name,
+          Correo: lead.email,
+          WhatsApp: lead.phone,
+          Perfil: lead.profile,
+          Meta: lead.goalKg,
+          Fecha: lead.date
+        })
+      });
+    } catch {}
+  }
+
+  if (state.adminConfig.webhookUrl && isValidHttpsUrl(state.adminConfig.webhookUrl)) {
+    try {
+      await fetch(state.adminConfig.webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lead)
+      });
+    } catch {}
+  }
+}
+
+function exportLeadsToCSV() {
+  const rows = [['Fecha', 'Nombre', 'Correo', 'Telefono', 'Perfil', 'Meta', 'Etapa CRM']];
+  (state.leadsDatabase || []).forEach((l) => {
+    rows.push([l.date, l.name, l.email, l.phone, l.profile, l.goalKg, l.stage || 'Nuevo Ingreso']);
+  });
+  const csvContent = '\uFEFF' + rows.map((r) => r.map(sanitizeCsvCell).join(',')).join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `CRM_Mr_Muevase_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 Excel (.CSV seguro) descargado.');
+}
+
+function updateUserHeaderUI() {
+  const greetingBar = document.getElementById('user-greeting-bar');
+  const streakEl = document.getElementById('streak-count');
+  if (state.user) {
+    greetingBar.textContent = `${state.user.name} • ${state.user.profile}`;
+  } else {
+    greetingBar.textContent = 'Comunidad Global Mr. Muévase';
+  }
+  if (streakEl) streakEl.textContent = Number(state.streak) || 1;
+}
+
+// =========================================================================
+// 3. NAVEGACIÓN UNIFICADA (STITCH BOTTOM BAR MÓVIL + DESKTOP TOP BAR)
+// =========================================================================
+function initNavigationTabs() {
+  const allNavBtns = document.querySelectorAll('.bottom-tab-btn, .desktop-nav-tab');
+  const views = {
+    dashboard: document.getElementById('tab-dashboard'),
+    events: document.getElementById('tab-events'),
+    coach: document.getElementById('tab-coach'),
+    arcade: document.getElementById('tab-arcade'),
+    blog: document.getElementById('tab-blog')
+  };
+
+  allNavBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      allNavBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === target));
+      Object.keys(views).forEach((k) => {
+        if (views[k]) views[k].classList.toggle('hidden', k !== target);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (target === 'arcade') renderArcadeView();
+      if (target === 'coach') renderCoachSummary(currentCoachMode);
+      if (target === 'events') renderWellnessEvents();
+    });
+  });
+}
+
+// =========================================================================
+// 4. EVENTOS WELLNESS Y SALIDAS EN GRUPO
+// =========================================================================
+function initWellnessEvents() {
+  renderWellnessEvents();
+}
+
+function renderWellnessEvents() {
+  const listEl = document.getElementById('wellness-events-list');
+  if (!listEl) return;
+
+  listEl.innerHTML = (state.wellnessEvents || [])
+    .map(
+      (ev) => `
+    <article class="event-card">
+      <div class="event-card-top">
+        <div>
+          <span class="pill-tag tag-turquoise">${escapeHtml(ev.category)}</span>
+          <h3 style="font-size:1rem;margin-top:0.35rem">${escapeHtml(ev.title)}</h3>
+        </div>
+        <div class="event-date-badge">${escapeHtml(ev.date)}</div>
+      </div>
+      <p style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(ev.desc)}</p>
+      <div class="event-meta-row">
+        <span>📍 ${escapeHtml(ev.location)}</span>
+        <span>👥 <strong>${Number(ev.attendees) || 0}</strong> asistentes confirmados</span>
+      </div>
+      <div class="event-actions-row">
+        <button type="button" class="btn-primary event-rsvp-btn ${ev.joined ? 'joined' : ''}" data-evt-id="${escapeHtml(ev.id)}" style="padding:0.55rem 0.85rem">
+          ${ev.joined ? '✅ ¡Lugar Reservado! (Cancelar)' : '🙌 Confirmar Asistencia (+40 XP)'}
+        </button>
+      </div>
+    </article>`
+    )
+    .join('');
+
+  listEl.querySelectorAll('.event-rsvp-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.evtId;
+      const ev = state.wellnessEvents.find((x) => x.id === id);
+      if (!ev) return;
+      ev.joined = !ev.joined;
+      ev.attendees = Math.max(0, (Number(ev.attendees) || 0) + (ev.joined ? 1 : -1));
+      saveState();
+      renderWellnessEvents();
+      if (ev.joined) {
+        launchConfetti();
+        awardXPAndCoins(40, 15, `🗓️ ¡Confirmado en "${ev.title}"!`);
+      }
+    });
+  });
+}
+
+// =========================================================================
+// 5. AGENTE COACH: RESUMEN INTELIGENTE DEL DÍA Y DE LA SEMANA
+// =========================================================================
+function initCoachSummaryAgent() {
+  const btnDaily = document.getElementById('btn-coach-daily');
+  const btnWeekly = document.getElementById('btn-coach-weekly');
+  const btnCopy = document.getElementById('btn-copy-coach-summary');
+  const btnShareWa = document.getElementById('btn-share-coach-wa');
+
+  btnDaily.addEventListener('click', () => {
+    currentCoachMode = 'daily';
+    btnDaily.classList.add('active');
+    btnWeekly.classList.remove('active');
+    renderCoachSummary('daily');
+  });
+
+  btnWeekly.addEventListener('click', () => {
+    currentCoachMode = 'weekly';
+    btnWeekly.classList.add('active');
+    btnDaily.classList.remove('active');
+    renderCoachSummary('weekly');
+  });
+
+  btnCopy.addEventListener('click', () => {
+    const txt = document.getElementById('coach-summary-output').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(txt).then(() => showToast('📋 Resumen copiado al portapapeles.'));
+    }
+  });
+
+  btnShareWa.addEventListener('click', () => {
+    const txt = document.getElementById('coach-summary-output').textContent;
+    window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  renderCoachSummary('daily');
+}
+
+function renderCoachSummary(mode = 'daily') {
+  const outEl = document.getElementById('coach-summary-output');
+  if (!outEl) return;
+
+  const fisIds = ['fis_postura', 'fis_rutina_yt', 'fis_movimiento', 'fis_neat', 'fis_extra'];
+  const enfIds = ['enf_objetivos', 'enf_foto_paciencia', 'enf_impulso', 'enf_terminacion', 'enf_reflexion', 'enf_celebracion'];
+  const lenIds = ['len_meditar', 'len_alimentos', 'len_habitos_felicidad', 'len_manifestar', 'len_gratitud', 'len_amor', 'len_sueno'];
+
+  const fis = fisIds.filter((id) => state.checks[id]).length;
+  const enf = enfIds.filter((id) => state.checks[id]).length;
+  const len = lenIds.filter((id) => state.checks[id]).length;
+  const total = fis + enf + len;
+  const pct = Math.round((total / 18) * 100);
+  const name = state.user?.name ? state.user.name.split(' ')[0] : 'Campeón(a)';
+
+  const mBat = document.getElementById('coach-metric-battery');
+  const mSteps = document.getElementById('coach-metric-steps');
+  const mStreak = document.getElementById('coach-metric-streak');
+  if (mBat) mBat.textContent = `${pct}%`;
+  if (mSteps) mSteps.textContent = Number(state.currentSteps || 0).toLocaleString('es-MX');
+  if (mStreak) mStreak.textContent = `${Number(state.streak || 1)}d`;
+
+  if (mode === 'daily') {
+    const statusEmoji = pct >= 75 ? '🟢 PILA EN VERDE (¡Victoria!)' : pct >= 35 ? '🟡 PILA EN AMARILLO (En impulso)' : '🔴 PILA EN ROJO (Momento de recarga)';
+    const weakest =
+      fis / 5 <= enf / 6 && fis / 5 <= len / 7
+        ? 'Fisiología (haz 2 min de Posición de Poder o suma +500 pasos NEAT)'
+        : enf / 6 <= len / 7
+        ? 'Enfoque (escribe 1 línea en tu Hoja Final del Día o celebra una victoria)'
+        : 'Lenguaje (haz 60s de respiración 4s-4s-4s o declara tu manifiesto)';
+
+    outEl.textContent =
+      `🤖 RESUMEN DEL DÍA — AGENTE MR. MUÉVASE\n` +
+      `Hola ${name}, así va tu partida hoy:\n\n` +
+      `🔋 Estado de Felicidad: ${pct}% — ${statusEmoji}\n` +
+      `💪 Fisiología: ${fis}/5  |  🎯 Enfoque: ${enf}/6  |  💬 Lenguaje: ${len}/7\n` +
+      `👟 Pasos NEAT: ${Number(state.currentSteps || 0).toLocaleString('es-MX')} / ${Number(state.stepsGoal || 3000).toLocaleString('es-MX')}\n` +
+      `😴 Descanso registrado: ${state.inputs.sleepHours || 7.5} hrs (${state.inputs.sleepQuality || 'Bueno'})\n\n` +
+      `🎯 Recomendación inmediata de tu Coach:\n` +
+      `Tu oportunidad más rápida de subir tu Pila ahora mismo está en: ${weakest}.\n\n` +
+      `Recuerda: ¡Felicidad = Progreso!`;
+  } else {
+    const snaps = state.dailySnapshots || [];
+    const avgPct = snaps.length
+      ? Math.round(snaps.reduce((s, x) => s + (Number(x.pct) || 0), 0) / snaps.length)
+      : pct;
+    const activeDays = Object.values(state.subChecks.impulseDays || {}).filter(Boolean).length;
+    const joinedEvents = (state.wellnessEvents || []).filter((e) => e.joined).length;
+
+    outEl.textContent =
+      `📅 RESUMEN SEMANAL ESTRATÉGICO — MR. MUÉVASE\n` +
+      `Héroe: ${name} | Racha: 🔥 ${state.streak || 1} días | Nivel XP: ⭐ ${state.xp || 0} XP\n\n` +
+      `📊 Promedio de Pila de Felicidad: ${avgPct}%\n` +
+      `📆 Días de Impulso marcados esta semana: ${activeDays}/7\n` +
+      `🏃‍♂️ Eventos Wellness confirmados: ${joinedEvents}\n` +
+      `🎯 Avance en Objetivos: Corto ${state.inputs.goalShortPct}% | Mediano ${state.inputs.goalMediumPct}% | Largo ${state.inputs.goalLongPct}%\n\n` +
+      `💡 Diagnóstico de la Semana:\n` +
+      (avgPct >= 70
+        ? `¡Semana extraordinaria! Estás construyendo identidad ganadora. Sube tu meta de pasos al siguiente escalón cuando te sientas listo.`
+        : `Cada paso de bebé cuenta. La clave esta semana es definir 1 Mínimo No Negociable diario y sumarte a una salida grupal de la tribu para multiplicar tu impulso.`);
+  }
+}
+
+// =========================================================================
+// 6. ARENA RPG, SONIDO, JEFE Y RULETA 60S
 // =========================================================================
 function initRPGArenaAndRoulette() {
   const btnSound = document.getElementById('btn-toggle-sound');
+  const soundGlyph = document.getElementById('sound-icon-glyph');
   const btnChangeBoss = document.getElementById('btn-change-boss');
   const btnSpinQuest = document.getElementById('btn-spin-quest');
   const btnCompleteQuest = document.getElementById('btn-complete-quest');
@@ -447,7 +1164,7 @@ function initRPGArenaAndRoulette() {
   const questTimerSec = document.getElementById('quest-timer-sec');
 
   const updateSoundBtn = () => {
-    btnSound.textContent = state.soundEnabled ? '🔊 Sonido' : '🔇 Silencio';
+    if (soundGlyph) soundGlyph.textContent = state.soundEnabled ? 'volume_up' : 'volume_off';
   };
   updateSoundBtn();
 
@@ -459,15 +1176,15 @@ function initRPGArenaAndRoulette() {
   });
 
   btnChangeBoss.addEventListener('click', () => {
-    state.bossIndex = ((state.bossIndex || 0) + 1) % DAILY_BOSSES.length;
+    state.bossIndex = ((Number(state.bossIndex) || 0) + 1) % DAILY_BOSSES.length;
     saveState();
     updateBatteryUI();
   });
 
   btnSpinQuest.addEventListener('click', () => {
     playGameSound('coin');
-    const randomQuest = LIGHTNING_QUESTS[Math.floor(Math.random() * LIGHTNING_QUESTS.length)];
-    questDisplay.innerHTML = `<strong>🎯 TU MISIÓN DE 60s:</strong> ${escapeHtml(randomQuest)}`;
+    const q = LIGHTNING_QUESTS[Math.floor(Math.random() * LIGHTNING_QUESTS.length)];
+    questDisplay.textContent = q;
     btnCompleteQuest.classList.remove('hidden');
 
     if (questTimerInterval) clearInterval(questTimerInterval);
@@ -475,7 +1192,7 @@ function initRPGArenaAndRoulette() {
     questTimerSec.textContent = `${sec}s`;
     questTimerInterval = setInterval(() => {
       sec--;
-      questTimerSec.textContent = sec > 0 ? `${sec}s` : '¡Listo!';
+      questTimerSec.textContent = sec > 0 ? `${sec}s` : '¡Ya!';
       if (sec <= 0) {
         clearInterval(questTimerInterval);
         questTimerInterval = null;
@@ -489,63 +1206,30 @@ function initRPGArenaAndRoulette() {
       questTimerInterval = null;
     }
     btnCompleteQuest.classList.add('hidden');
-    questDisplay.textContent =
-      '🏆 ¡Misión Relámpago superada! Gira de nuevo cuando quieras otra dosis de energía.';
+    questDisplay.textContent = '🏆 ¡Misión Relámpago superada! Gira de nuevo cuando quieras otra dosis de energía.';
     launchConfetti();
     awardXPAndCoins(50, 20, '🎲 ¡Misión Relámpago completada!');
   });
 }
 
 function renderArcadeView() {
-  // Actualizar nodos del Mapa de Mundos
-  const xp = state.xp || 0;
+  const xp = Number(state.xp) || 0;
   const worldThresholds = { 1: 0, 2: 300, 3: 800, 4: 1500 };
   document.querySelectorAll('#worlds-trail-grid .world-node').forEach((node) => {
     const w = Number(node.dataset.world);
     node.classList.toggle('unlocked', xp >= worldThresholds[w]);
   });
 
-  // Sala de Trofeos y Medallas
   const trophiesGrid = document.getElementById('trophies-badges-grid');
   if (trophiesGrid) {
     const totalChecks = Object.values(state.checks).filter(Boolean).length;
     const trophies = [
-      {
-        icon: '🦸‍♂️',
-        title: 'Pecho de Acero',
-        desc: 'Completar la Posición de Poder en Fisiología.',
-        earned: !!state.checks.fis_postura
-      },
-      {
-        icon: '🛡️',
-        title: 'Destructor del Azúcar',
-        desc: 'Cumplir No Azúcar y No Ultraprocesados.',
-        earned: !!state.checks.len_alimentos
-      },
-      {
-        icon: '👟',
-        title: 'Caminante Imparable',
-        desc: 'Activar tu NEAT diario y escaleras.',
-        earned: !!state.checks.fis_neat
-      },
-      {
-        icon: '🧘‍♂️',
-        title: 'Maestro Zen',
-        desc: 'Completar la meditación de 60 segundos.',
-        earned: !!state.checks.len_meditar
-      },
-      {
-        icon: '🔑',
-        title: 'Guardián del Enfoque',
-        desc: 'Celebrar una victoria o liberar un pendiente hoy.',
-        earned: !!state.checks.enf_celebracion || !!state.checks.enf_terminacion
-      },
-      {
-        icon: '👑',
-        title: 'Campeón del Día (Pila en Verde)',
-        desc: 'Derrotar al Jefe del Día superando el 75% de tu Pila.',
-        earned: totalChecks >= 14
-      }
+      { icon: '🦸‍♂️', title: 'Pecho de Acero', desc: 'Posición de Poder completada.', earned: !!state.checks.fis_postura },
+      { icon: '🛡️', title: 'Destructor del Azúcar', desc: 'Cero Azúcar y Cero Ultraprocesados.', earned: !!state.checks.len_alimentos },
+      { icon: '👟', title: 'Caminante Imparable', desc: 'NEAT diario activado.', earned: !!state.checks.fis_neat },
+      { icon: '🧘‍♂️', title: 'Maestro Zen', desc: 'Meditación 60s completada.', earned: !!state.checks.len_meditar },
+      { icon: '🗓️', title: 'Alma de Tribu', desc: 'Confirmar asistencia a un Evento Wellness.', earned: (state.wellnessEvents || []).some((e) => e.joined) },
+      { icon: '👑', title: 'Campeón del Día', desc: 'Pila en Verde (>75%).', earned: totalChecks >= 14 }
     ];
 
     trophiesGrid.innerHTML = trophies
@@ -557,43 +1241,40 @@ function renderArcadeView() {
           <strong>${escapeHtml(t.title)} ${t.earned ? '✅' : '🔒'}</strong>
           <span>${escapeHtml(t.desc)}</span>
         </div>
-      </div>
-    `
+      </div>`
       )
       .join('');
   }
 
-  // Tienda de Recompensas
   const shopBalance = document.getElementById('shop-coins-balance');
-  if (shopBalance) shopBalance.textContent = state.coins || 0;
+  if (shopBalance) shopBalance.textContent = Number(state.coins) || 0;
 
   const shopList = document.getElementById('shop-items-list');
   if (shopList) {
     shopList.innerHTML = SHOP_REWARDS.map(
       (item) => `
-      <div class="shop-item-row">
-        <div class="shop-item-info">
-          <strong>${item.icon} ${escapeHtml(item.title)}</strong>
-          <span>${escapeHtml(item.desc)}</span>
+      <div class="shop-item-row" style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem">
+        <div>
+          <strong style="font-size:0.84rem;display:block">${item.icon} ${escapeHtml(item.title)}</strong>
+          <span style="font-size:0.72rem;color:var(--text-muted)">${escapeHtml(item.desc)}</span>
         </div>
-        <button type="button" class="btn-boost btn-buy-reward" data-id="${item.id}" data-cost="${item.cost}">
-          Canjear 🪙 ${item.cost}
+        <button type="button" class="btn-primary btn-buy-reward" data-id="${escapeHtml(item.id)}" data-cost="${Number(item.cost)}" style="width:auto;padding:0.45rem 0.7rem;font-size:0.76rem">
+          🪙 ${Number(item.cost)}
         </button>
-      </div>
-    `
+      </div>`
     ).join('');
 
     shopList.querySelectorAll('.btn-buy-reward').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cost = Number(btn.dataset.cost);
         const id = btn.dataset.id;
-        if ((state.coins || 0) < cost) {
-          showToast('🪙 Necesitas más monedas. ¡Completa checks en tus 3 Pilares para ganar monedas!');
+        if ((Number(state.coins) || 0) < cost) {
+          showToast('🪙 Necesitas más monedas. ¡Completa misiones para ganar monedas!');
           return;
         }
         state.coins -= cost;
         if (id === 'reward_shield') {
-          state.streak = (state.streak || 1) + 1;
+          state.streak = (Number(state.streak) || 1) + 1;
           updateUserHeaderUI();
         }
         saveState();
@@ -601,283 +1282,14 @@ function renderArcadeView() {
         launchConfetti();
         updateBatteryUI();
         renderArcadeView();
-        showToast('🎁 ¡Premio canjeado con éxito! Disfruta tu recompensa bien merecida.');
+        showToast('🎁 ¡Recompensa canjeada! Disfrútala con orgullo.');
       });
     });
   }
 }
 
 // =========================================================================
-// 2. REGISTRO + BASE DE DATOS PARA CORREO, WHATSAPP Y EXCEL
-// =========================================================================
-function initAuthAndLeadsDB() {
-  const authModal = document.getElementById('auth-modal');
-  const regForm = document.getElementById('register-form');
-  const btnEditProfile = document.getElementById('btn-edit-profile');
-  const btnOpenLeads = document.getElementById('btn-open-leads-db');
-  const leadsModal = document.getElementById('leads-db-modal');
-  const btnCloseLeads = document.getElementById('btn-close-leads-modal');
-  const btnSaveAdmin = document.getElementById('btn-save-admin-config');
-  const btnExportCsv = document.getElementById('btn-export-csv');
-  const btnSendWaNow = document.getElementById('btn-send-whatsapp-now');
-
-  if (!state.user) {
-    authModal.classList.remove('hidden');
-  } else {
-    updateUserHeaderUI();
-  }
-
-  renderLeadsTable();
-
-  btnEditProfile.addEventListener('click', () => {
-    if (state.user) {
-      document.getElementById('reg-name').value = state.user.name || '';
-      document.getElementById('reg-email').value = state.user.email || '';
-      document.getElementById('reg-phone').value = state.user.phone || '';
-      document.getElementById('reg-profile').value = state.user.profile || 'Obesidad Grado I';
-      document.getElementById('reg-goal-kg').value = state.user.goalKg || '';
-    }
-    authModal.classList.remove('hidden');
-  });
-
-  regForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = document.getElementById('reg-name').value.trim();
-    const email = document.getElementById('reg-email').value.trim();
-    const phone = document.getElementById('reg-phone').value.trim();
-    const profile = document.getElementById('reg-profile').value;
-    const goalKg = document.getElementById('reg-goal-kg').value.trim() || 'Sentirme pleno, delgado y feliz';
-
-    if (!name || !email || !phone) return;
-
-    const newLead = {
-      date: new Date().toLocaleDateString('es-MX'),
-      name,
-      email,
-      phone,
-      profile,
-      goalKg
-    };
-
-    state.user = newLead;
-    state.visionKgText = `🎯 Meta: ${goalKg}`;
-    const vKgInput = document.getElementById('vision-kg-input');
-    if (vKgInput) vKgInput.value = state.visionKgText;
-
-    state.inputs.habitInput1 = `Soy ${name} y estoy empezando una nueva vida en Mr. Muévase.`;
-    const h1Input = document.getElementById('habit-input-1');
-    if (h1Input) h1Input.value = state.inputs.habitInput1;
-
-    const existingIdx = state.leadsDatabase.findIndex((l) => l.email.toLowerCase() === email.toLowerCase());
-    if (existingIdx >= 0) {
-      state.leadsDatabase[existingIdx] = newLead;
-    } else {
-      state.leadsDatabase.unshift(newLead);
-    }
-
-    saveState();
-    updateUserHeaderUI();
-    renderVisionCard();
-    renderLeadsTable();
-    authModal.classList.add('hidden');
-    launchConfetti();
-    awardXPAndCoins(50, 25, `🎮 ¡Héroe ${name} creado!`);
-
-    await notifyOwnerOfNewLead(newLead);
-  });
-
-  btnOpenLeads.addEventListener('click', () => {
-    document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
-    document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
-    document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
-    renderLeadsTable();
-    leadsModal.classList.remove('hidden');
-  });
-
-  btnCloseLeads.addEventListener('click', () => {
-    leadsModal.classList.add('hidden');
-  });
-
-  btnSaveAdmin.addEventListener('click', () => {
-    state.adminConfig.ownerEmail = document.getElementById('admin-owner-email').value.trim();
-    state.adminConfig.ownerWhatsapp = document.getElementById('admin-owner-whatsapp').value.replace(/\D/g, '');
-    state.adminConfig.webhookUrl = document.getElementById('admin-webhook-url').value.trim();
-    saveState();
-    showToast('✅ Datos de recepción guardados para recibir cada nuevo registro.');
-  });
-
-  btnExportCsv.addEventListener('click', exportLeadsToCSV);
-
-  btnSendWaNow.addEventListener('click', () => {
-    const lead = state.user || state.leadsDatabase[0];
-    if (!lead) return;
-    openWhatsAppWithLead(lead);
-  });
-}
-
-async function notifyOwnerOfNewLead(lead) {
-  if (state.adminConfig.ownerEmail) {
-    try {
-      await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(state.adminConfig.ownerEmail)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: `🔥 Nuevo miembro en Mr. Muévase: ${lead.name}`,
-          Nombre: lead.name,
-          Correo: lead.email,
-          Telefono_WhatsApp: lead.phone,
-          Punto_de_Partida: lead.profile,
-          Meta_Transformacion: lead.goalKg,
-          Fecha: lead.date
-        })
-      });
-    } catch (err) {
-      console.warn('Error enviando correo vía FormSubmit:', err);
-    }
-  }
-
-  if (state.adminConfig.webhookUrl) {
-    try {
-      await fetch(state.adminConfig.webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(lead)
-      });
-    } catch (err) {
-      console.warn('Error enviando a Webhook:', err);
-    }
-  }
-
-  if (state.adminConfig.ownerWhatsapp) {
-    openWhatsAppWithLead(lead);
-  }
-}
-
-function openWhatsAppWithLead(lead) {
-  const targetPhone = state.adminConfig.ownerWhatsapp || '';
-  const text = `🔥 *NUEVO REGISTRO EN MR. MUÉVASE*\n\n👤 *Nombre:* ${lead.name}\n📧 *Correo:* ${lead.email}\n📱 *Teléfono:* ${lead.phone}\n🎯 *Punto de partida:* ${lead.profile}\n🏆 *Meta:* ${lead.goalKg}\n\n¡Listo para empezar con Felicidad = Progreso!`;
-  const url = targetPhone
-    ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`
-    : `https://wa.me/?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-function renderLeadsTable() {
-  const tbody = document.getElementById('leads-table-body');
-  const badge = document.getElementById('leads-count-badge');
-  const tableCount = document.getElementById('table-leads-count');
-  if (!tbody) return;
-
-  const list = state.leadsDatabase || [];
-  if (badge) badge.textContent = list.length;
-  if (tableCount) tableCount.textContent = list.length;
-
-  tbody.innerHTML = list
-    .map(
-      (l) => `
-    <tr>
-      <td>${escapeHtml(l.date)}</td>
-      <td><strong>${escapeHtml(l.name)}</strong></td>
-      <td>${escapeHtml(l.email)}</td>
-      <td>${escapeHtml(l.phone)}</td>
-      <td>${escapeHtml(l.profile)}</td>
-      <td>${escapeHtml(l.goalKg)}</td>
-    </tr>
-  `
-    )
-    .join('');
-}
-
-function exportLeadsToCSV() {
-  const rows = [
-    ['Fecha', 'Nombre Completo', 'Correo Electronico', 'Telefono / WhatsApp', 'Punto de Partida', 'Meta Personal']
-  ];
-  (state.leadsDatabase || []).forEach((l) => {
-    rows.push([l.date, l.name, l.email, l.phone, l.profile, l.goalKg]);
-  });
-
-  const csvContent =
-    '\uFEFF' +
-    rows
-      .map((r) => r.map((field) => `"${String(field ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\r\n');
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `Base_Datos_Mr_Muevase_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('📥 Archivo Excel (.CSV) descargado con todos los miembros registrados.');
-}
-
-function updateUserHeaderUI() {
-  const greetingBar = document.getElementById('user-greeting-bar');
-  const streakEl = document.getElementById('streak-count');
-
-  if (state.user) {
-    greetingBar.textContent = `${state.user.name} • ${state.user.profile}`;
-  } else {
-    greetingBar.textContent = 'Comunidad Global Mr. Muévase';
-  }
-  streakEl.textContent = state.streak || 1;
-}
-
-// =========================================================================
-// 3. NAVEGACIÓN POR PESTAÑAS Y PILARES EN MÓVIL
-// =========================================================================
-function initTabs() {
-  const navBtns = document.querySelectorAll('.nav-tab');
-  const views = {
-    dashboard: document.getElementById('tab-dashboard'),
-    arcade: document.getElementById('tab-arcade'),
-    blog: document.getElementById('tab-blog'),
-    history: document.getElementById('tab-history')
-  };
-
-  navBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.tab;
-      navBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      Object.keys(views).forEach((k) => {
-        if (views[k]) views[k].classList.toggle('hidden', k !== target);
-      });
-      if (target === 'arcade') renderArcadeView();
-    });
-  });
-}
-
-function initMobilePillarSwitcher() {
-  const btns = document.querySelectorAll('.pillar-switch-btn');
-  const cards = {
-    fisiologia: document.getElementById('pillar-fisiologia'),
-    enfoque: document.getElementById('pillar-enfoque'),
-    lenguaje: document.getElementById('pillar-lenguaje')
-  };
-
-  btns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.pillar;
-      btns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      Object.keys(cards).forEach((key) => {
-        if (target === 'all') {
-          cards[key].classList.remove('hidden');
-        } else {
-          cards[key].classList.toggle('hidden', key !== target);
-        }
-      });
-    });
-  });
-}
-
-// =========================================================================
-// 4. ESPEJO DE VISUALIZACIÓN DEL FUTURO
+// 7. ESPEJO DE VISUALIZACIÓN DEL FUTURO (CON VALIDACIÓN SEGURA DE IMAGEN)
 // =========================================================================
 function initVisionMirror() {
   const inputPhoto = document.getElementById('input-photo-upload');
@@ -885,7 +1297,6 @@ function initVisionMirror() {
   const visionInput = document.getElementById('future-vision-input');
   const btnVisualizeCheck = document.getElementById('btn-visualize-check');
   const traitChips = document.querySelectorAll('.trait-chip');
-
   const btnOpenRitual = document.getElementById('btn-open-vision-ritual');
   const ritualModal = document.getElementById('vision-ritual-modal');
   const btnCloseRitual = document.getElementById('btn-close-ritual-modal');
@@ -893,26 +1304,26 @@ function initVisionMirror() {
   const ritualTimerEl = document.getElementById('ritual-timer-display');
 
   kgInput.value = state.visionKgText || '🎯 Meta: -25 kg • Delgado y Feliz';
-  visionInput.value =
-    state.futureVisionText ||
-    'Me veo frente al espejo con mi ropa favorita, ligero, lleno de energía, con pecho orgulloso y una sonrisa de victoria.';
+  visionInput.value = state.futureVisionText || '';
 
-  if (state.photoDataUrl) {
+  if (state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl)) {
     renderCurrentPhoto(state.photoDataUrl);
   }
   renderVisionCard();
 
-  inputPhoto.addEventListener('change', (e) => {
+  inputPhoto.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      state.photoDataUrl = ev.target.result;
+    try {
+      const safeDataUrl = await compressImageToSafeDataUrl(file, 520);
+      if (!isSafeImageDataUrl(safeDataUrl)) throw new Error('Imagen inválida');
+      state.photoDataUrl = safeDataUrl;
       saveState();
-      renderCurrentPhoto(state.photoDataUrl);
-      awardXPAndCoins(25, 10, '📸 ¡Foto de compromiso cargada!');
-    };
-    reader.readAsDataURL(file);
+      renderCurrentPhoto(safeDataUrl);
+      awardXPAndCoins(25, 10, '📸 ¡Foto de compromiso guardada!');
+    } catch (err) {
+      showToast(`⚠️ ${err.message}`);
+    }
   });
 
   kgInput.addEventListener('input', () => {
@@ -950,17 +1361,13 @@ function initVisionMirror() {
   });
 
   btnOpenRitual.addEventListener('click', () => {
-    document.getElementById('ritual-goal-headline').textContent =
-      state.visionKgText || '🎯 Meta: Delgado, Fuerte y Feliz';
+    document.getElementById('ritual-goal-headline').textContent = state.visionKgText || '🎯 Meta';
     document.getElementById('ritual-vision-paragraph').textContent = `“${state.futureVisionText}”`;
     ritualModal.classList.remove('hidden');
   });
 
   btnCloseRitual.addEventListener('click', () => {
-    if (ritualInterval) {
-      clearInterval(ritualInterval);
-      ritualInterval = null;
-    }
+    if (ritualInterval) { clearInterval(ritualInterval); ritualInterval = null; }
     ritualTimerEl.textContent = '30s';
     ritualModal.classList.add('hidden');
   });
@@ -979,43 +1386,44 @@ function initVisionMirror() {
         state.checks.enf_foto_paciencia = true;
         syncCheckboxesFromState();
         launchConfetti();
-        awardXPAndCoins(30, 15, '✨ ¡Ritual de visualización de 30s completado!');
+        awardXPAndCoins(30, 15, '✨ ¡Ritual de 30s completado!');
       }
     }, 1000);
   });
 }
 
 function renderCurrentPhoto(dataUrl) {
-  const currentPreview = document.getElementById('current-photo-preview');
-  currentPreview.innerHTML = `<img src="${dataUrl}" alt="Mi foto compromiso" />`;
+  const preview = document.getElementById('current-photo-preview');
+  if (!preview || !isSafeImageDataUrl(dataUrl)) return;
+  preview.textContent = '';
+  const img = document.createElement('img');
+  img.src = dataUrl;
+  img.alt = 'Mi foto compromiso';
+  preview.appendChild(img);
 }
 
 function renderVisionCard() {
   const badge = document.getElementById('vision-card-weight-badge');
   const quote = document.getElementById('vision-card-quote-text');
   const tagsBox = document.getElementById('vision-card-tags');
-
-  if (badge) badge.textContent = state.visionKgText || '🎯 Meta: -25 kg • Delgado y Feliz';
-  if (quote) quote.textContent = `“${state.futureVisionText || 'Me veo delgado, fuerte, sano y feliz.'}”`;
+  if (badge) badge.textContent = state.visionKgText || '🎯 Meta: -25 kg';
+  if (quote) quote.textContent = `“${state.futureVisionText || 'Me veo ligero, sano y feliz.'}”`;
   if (tagsBox) {
-    tagsBox.innerHTML = (state.visionTraits || [])
-      .map((t) => `<span>${escapeHtml(t)}</span>`)
-      .join('');
+    tagsBox.innerHTML = (state.visionTraits || []).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
   }
 }
 
 // =========================================================================
-// 5. PILA DIARIA DE FELICIDAD Y CHECKLISTS GENERALES (+25 XP POR CHECK)
+// 8. CHECKLISTS, SINCRONIZACIÓN PASO A PASO, PILARES Y PILA DE FELICIDAD
 // =========================================================================
 function initChecklistsAndInputs() {
   syncCheckboxesFromState();
 
   document.querySelectorAll('.pillar-check').forEach((checkbox) => {
     checkbox.addEventListener('change', () => {
-      const id = checkbox.dataset.id;
-      state.checks[id] = checkbox.checked;
+      state.checks[checkbox.dataset.id] = checkbox.checked;
       if (checkbox.checked) {
-        awardXPAndCoins(25, 10, '⚔️ ¡Golpe al Jefe del Día! Hábito completado');
+        awardXPAndCoins(25, 10, '⚔️ ¡Golpe al Jefe del Día!');
       } else {
         saveState();
         updateBatteryUI();
@@ -1023,7 +1431,6 @@ function initChecklistsAndInputs() {
     });
   });
 
-  // Reglas de alimentación (No Azúcar y No Ultraprocesados)
   const ruleNoSugar = document.getElementById('rule-no-sugar');
   const ruleNoUltra = document.getElementById('rule-no-ultra');
   ruleNoSugar.checked = !!state.subChecks.ruleNoSugar;
@@ -1036,7 +1443,7 @@ function initChecklistsAndInputs() {
       state.checks.len_alimentos = true;
       syncCheckboxesFromState();
       launchConfetti();
-      awardXPAndCoins(35, 15, '🛡️ ¡Escudo Cero Azúcar y Cero Ultraprocesados activado!');
+      awardXPAndCoins(35, 15, '🛡️ ¡Escudo Cero Azúcar activado!');
       return;
     }
     saveState();
@@ -1045,18 +1452,16 @@ function initChecklistsAndInputs() {
   ruleNoSugar.addEventListener('change', updateNutritionCheck);
   ruleNoUltra.addEventListener('change', updateNutritionCheck);
 
-  // Botones Master Check de cada Pilar
   document.querySelectorAll('.btn-pillar-master-check').forEach((btn) => {
     btn.addEventListener('click', () => {
       const pillar = btn.dataset.masterPillar;
-      const pillarBoxes = document.querySelectorAll(`.pillar-check[data-pillar="${pillar}"]`);
-      const allChecked = Array.from(pillarBoxes).every((cb) => cb.checked);
-
-      pillarBoxes.forEach((cb) => {
+      const boxes = document.querySelectorAll(`.pillar-check[data-pillar="${pillar}"]`);
+      const allChecked = Array.from(boxes).every((cb) => cb.checked);
+      boxes.forEach((cb) => {
         cb.checked = !allChecked;
         state.checks[cb.dataset.id] = !allChecked;
       });
-
+      syncScheduleClones();
       if (!allChecked) {
         launchConfetti();
         awardXPAndCoins(75, 30, `🔥 ¡COMBO ${pillar.toUpperCase()} COMPLETADO!`);
@@ -1067,33 +1472,31 @@ function initChecklistsAndInputs() {
     });
   });
 
-  bindTextInput('input-fis-ejercicio', 'fisEjercicio');
-  bindTextInput('input-fis-extra', 'fisExtra');
-  bindTextInput('goal-text-short', 'goalShortText');
-  bindTextInput('goal-text-medium', 'goalMediumText');
-  bindTextInput('goal-text-long', 'goalLongText');
-  bindTextInput('input-enf-impulso-minimo', 'enfImpulsoMinimo');
-  bindTextInput('input-enf-terminacion', 'enfTerminacion');
-  bindTextInput('input-enf-reflexion', 'enfReflexion');
-  bindTextInput('input-enf-reflexion-learning', 'enfReflexionLearning');
-  bindTextInput('input-enf-celebracion', 'enfCelebracion');
-  bindTextInput('input-len-manifiesto-custom', 'lenManifiestoCustom');
-  bindTextInput('input-len-gratitud', 'lenGratitud');
-  bindTextInput('input-len-amor-note', 'lenAmorNote');
-  bindTextInput('input-sleep-hours', 'sleepHours');
-  bindTextInput('select-sleep-quality', 'sleepQuality');
+  [
+    ['input-fis-ejercicio', 'fisEjercicio'],
+    ['input-fis-extra', 'fisExtra'],
+    ['goal-text-short', 'goalShortText'],
+    ['goal-text-medium', 'goalMediumText'],
+    ['goal-text-long', 'goalLongText'],
+    ['input-enf-impulso-minimo', 'enfImpulsoMinimo'],
+    ['input-enf-terminacion', 'enfTerminacion'],
+    ['input-enf-reflexion', 'enfReflexion'],
+    ['input-enf-reflexion-learning', 'enfReflexionLearning'],
+    ['input-enf-celebracion', 'enfCelebracion'],
+    ['input-len-manifiesto-custom', 'lenManifiestoCustom'],
+    ['input-len-gratitud', 'lenGratitud'],
+    ['input-len-amor-note', 'lenAmorNote'],
+    ['input-sleep-hours', 'sleepHours'],
+    ['select-sleep-quality', 'sleepQuality']
+  ].forEach(([id, key]) => bindTextInput(id, key));
 
-  for (let i = 1; i <= 7; i++) {
-    bindTextInput(`habit-input-${i}`, `habitInput${i}`);
-  }
+  for (let i = 1; i <= 7; i++) bindTextInput(`habit-input-${i}`, `habitInput${i}`);
 
   bindGoalSlider('goal-range-short', 'pct-label-short', 'goalShortPct');
   bindGoalSlider('goal-range-medium', 'pct-label-medium', 'goalMediumPct');
   bindGoalSlider('goal-range-long', 'pct-label-long', 'goalLongPct');
 
-  // Recordatorio de Pila Baja y Recarga Rápida
-  const btnQuickBoost = document.getElementById('btn-quick-boost');
-  btnQuickBoost.addEventListener('click', () => {
+  document.getElementById('btn-quick-boost').addEventListener('click', () => {
     state.checks.fis_postura = true;
     state.checks.len_manifestar = true;
     state.checks.len_gratitud = true;
@@ -1101,362 +1504,38 @@ function initChecklistsAndInputs() {
     document.getElementById('manifest-morning').checked = true;
     syncCheckboxesFromState();
     launchConfetti();
-    awardXPAndCoins(75, 25, '⚡ ¡Combo de Recarga Rápida activado!');
+    awardXPAndCoins(75, 25, '⚡ ¡Combo Recarga Rápida activado!');
   });
 
-  const btnEnableReminders = document.getElementById('btn-enable-reminders');
-  btnEnableReminders.addEventListener('click', () => {
+  document.getElementById('btn-enable-reminders').addEventListener('click', () => {
     if ('Notification' in window) {
       Notification.requestPermission().then((perm) => {
-        if (perm === 'granted') {
-          new Notification('Mr. Muévase RPG — Pila de Felicidad', {
-            body: '¡Recuerda que Felicidad = Progreso! Haz tus misiones hoy para derrotar al Jefe del Día.'
-          });
-          showToast('🔔 Alertas de misión activadas.');
-        } else {
-          showToast('🔔 Alertas visuales activas dentro del juego.');
-        }
+        showToast(perm === 'granted' ? '🔔 Alertas activadas en tu navegador.' : '🔔 Alertas visuales activas.');
       });
     } else {
-      showToast('🔔 Alertas visuales activas dentro del juego.');
+      showToast('🔔 Alertas visuales activas dentro de la app.');
     }
   });
 }
 
-// =========================================================================
-// 6. PILAR 2: ENFOQUE (4 LLAVES Y 7 HÁBITOS)
-// =========================================================================
-function initEnfoqueDeepKeysAndHabits() {
-  const keyTabBtns = document.querySelectorAll('.key-tab-btn');
-  const keyPanels = {
-    impulso: document.getElementById('keypanel-impulso'),
-    terminacion: document.getElementById('keypanel-terminacion'),
-    reflexion: document.getElementById('keypanel-reflexion'),
-    celebracion: document.getElementById('keypanel-celebracion')
-  };
-
-  keyTabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.keytab;
-      keyTabBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      Object.keys(keyPanels).forEach((k) => {
-        keyPanels[k].classList.toggle('hidden', k !== target);
-      });
-    });
-  });
-
-  document.querySelectorAll('#impulse-week-dots .day-dot').forEach((dot) => {
-    const day = dot.dataset.day;
-    dot.classList.toggle('active', !!state.subChecks.impulseDays?.[day]);
-    dot.addEventListener('click', () => {
-      state.subChecks.impulseDays[day] = !state.subChecks.impulseDays[day];
-      dot.classList.toggle('active', state.subChecks.impulseDays[day]);
-      state.checks.enf_impulso = true;
-      syncCheckboxesFromState();
-      if (state.subChecks.impulseDays[day]) {
-        awardXPAndCoins(15, 5, '🔥 ¡Día de estabilidad marcado!');
-      } else {
-        saveState();
-        updateBatteryUI();
-      }
-    });
-  });
-
-  const btnRelease = document.getElementById('btn-release-burden');
-  const typeSelect = document.getElementById('select-terminacion-type');
-  const termInput = document.getElementById('input-enf-terminacion');
-
-  const renderReleasedBurdens = () => {
-    const container = document.getElementById('released-burdens-list');
-    if (!container) return;
-    container.innerHTML = (state.releasedBurdens || [])
-      .slice(0, 3)
-      .map((item) => `<div class="mini-tag-item">🕊️ ${escapeHtml(item)}</div>`)
-      .join('');
-  };
-  renderReleasedBurdens();
-
-  btnRelease.addEventListener('click', () => {
-    const text = termInput.value.trim();
-    const category = typeSelect.value;
-    const entry = text ? `${category}: ${text}` : `${category} hoy`;
-    state.releasedBurdens.unshift(entry);
-    termInput.value = '';
-    state.inputs.enfTerminacion = '';
-    state.checks.enf_terminacion = true;
-    syncCheckboxesFromState();
-    renderReleasedBurdens();
-    awardXPAndCoins(25, 10, '🕊️ ¡Pendiente liberado! Avanzamos más ligeros');
-  });
-
-  const refInput = document.getElementById('input-enf-reflexion');
-  refInput.addEventListener('change', () => {
-    if (refInput.value.trim().length > 3 && !state.checks.enf_reflexion) {
-      state.checks.enf_reflexion = true;
-      syncCheckboxesFromState();
-      awardXPAndCoins(25, 10, '📓 ¡Hoja Final del Día registrada!');
-    }
-  });
-
-  const btnCelebrate = document.getElementById('btn-celebrate-victory');
-  const celInput = document.getElementById('input-enf-celebracion');
-
-  const renderVictoriesWall = () => {
-    const container = document.getElementById('victories-wall-list');
-    if (!container) return;
-    container.innerHTML = (state.victoriesWall || [])
-      .slice(0, 3)
-      .map((v) => `<div class="mini-tag-item">🌟 ${escapeHtml(v)}</div>`)
-      .join('');
-  };
-  renderVictoriesWall();
-
-  btnCelebrate.addEventListener('click', () => {
-    const text = celInput.value.trim() || 'Me sorprendí eligiendo cuidarme con amor hoy.';
-    state.victoriesWall.unshift(text);
-    celInput.value = '';
-    state.inputs.enfCelebracion = '';
-    state.checks.enf_celebracion = true;
-    syncCheckboxesFromState();
-    renderVictoriesWall();
-    launchConfetti();
-    awardXPAndCoins(25, 15, '🎉 ¡Victoria celebrada en tu Muro!');
-  });
-
-  const updateHabits7Counter = () => {
-    const count = Object.values(state.subChecks.habits7).filter(Boolean).length;
-    const counterEl = document.getElementById('habits7-counter');
-    if (counterEl) counterEl.textContent = `${count}/7 activos hoy`;
-  };
-
-  document.querySelectorAll('.habit7-check').forEach((chk) => {
-    const hNum = chk.dataset.h;
-    chk.checked = !!state.subChecks.habits7[hNum];
-    chk.addEventListener('change', () => {
-      state.subChecks.habits7[hNum] = chk.checked;
-      updateHabits7Counter();
-      const checkedCount = Object.values(state.subChecks.habits7).filter(Boolean).length;
-      if (checkedCount >= 4) {
-        state.checks.enf_impulso = true;
-        syncCheckboxesFromState();
-      }
-      if (chk.checked) {
-        awardXPAndCoins(10, 5, `🔥 Hábito #${hNum} del Enfoque activado`);
-      } else {
-        saveState();
-        updateBatteryUI();
-      }
-    });
-  });
-  updateHabits7Counter();
-
-  document.querySelectorAll('.habit-expand-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.expand;
-      const body = document.getElementById(`habit-body-${id}`);
-      if (!body) return;
-      const isHidden = body.classList.toggle('hidden');
-      btn.textContent = isHidden ? 'Ejercicio ▾' : 'Cerrar ▴';
-    });
-  });
-}
-
-// =========================================================================
-// 7. PILAR 3: LENGUAJE — MANIFESTAR MULTI-ÁREA Y VIVIR DESDE EL AMOR
-// =========================================================================
-function initLenguajeManifestAndLove() {
-  const topicBtns = document.querySelectorAll('.m-topic-btn');
-  const quoteBox = document.getElementById('manifesto-dynamic-quote');
-  const manifestMorning = document.getElementById('manifest-morning');
-  const manifestNight = document.getElementById('manifest-night');
-
-  manifestMorning.checked = !!state.subChecks.manifestMorning;
-  manifestNight.checked = !!state.subChecks.manifestNight;
-
-  const currentTopic = state.activeManifestTopic || 'poder';
-  quoteBox.textContent = MANIFESTO_TOPICS[currentTopic] || MANIFESTO_TOPICS.poder;
-
-  topicBtns.forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.mtopic === currentTopic);
-    btn.addEventListener('click', () => {
-      const topic = btn.dataset.mtopic;
-      state.activeManifestTopic = topic;
-      topicBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      quoteBox.textContent = MANIFESTO_TOPICS[topic] || MANIFESTO_TOPICS.poder;
-      saveState();
-    });
-  });
-
-  const updateManifestCheck = () => {
-    state.subChecks.manifestMorning = manifestMorning.checked;
-    state.subChecks.manifestNight = manifestNight.checked;
-    if ((manifestMorning.checked || manifestNight.checked) && !state.checks.len_manifestar) {
-      state.checks.len_manifestar = true;
-      syncCheckboxesFromState();
-      awardXPAndCoins(25, 10, '✨ ¡Manifiesto declarado al Universo!');
-      return;
-    }
-    saveState();
-    updateBatteryUI();
-  };
-  manifestMorning.addEventListener('change', updateManifestCheck);
-  manifestNight.addEventListener('change', updateManifestCheck);
-
-  const loveSelect = document.getElementById('select-love-action');
-  const loveNote = document.getElementById('input-len-amor-note');
-  if (loveSelect) {
-    loveSelect.value = state.inputs.lenAmorAction || 'espejo';
-    loveSelect.addEventListener('change', () => {
-      state.inputs.lenAmorAction = loveSelect.value;
-      state.checks.len_amor = true;
-      syncCheckboxesFromState();
-      awardXPAndCoins(25, 10, '❤️ ¡Acto de amor propio registrado!');
-    });
-  }
-  if (loveNote) {
-    loveNote.addEventListener('change', () => {
-      if (loveNote.value.trim().length > 2 && !state.checks.len_amor) {
-        state.checks.len_amor = true;
-        syncCheckboxesFromState();
-        awardXPAndCoins(25, 10, '❤️ ¡Frase de amor propio guardada!');
-      }
-    });
-  }
-}
-
-// =========================================================================
-// 8. TEMPORIZADORES EXACTOS: POSICIÓN DE PODER Y MEDITACIÓN 4S-4S-4S REAL
-// =========================================================================
-function initTimersAndExactMeditation() {
-  const btnPower = document.getElementById('btn-power-pose-timer');
-  const timeSpan = document.getElementById('power-pose-time');
-  let remainingPower = 120;
-
-  btnPower.addEventListener('click', () => {
-    if (powerPoseInterval) {
-      clearInterval(powerPoseInterval);
-      powerPoseInterval = null;
-      remainingPower = 120;
-      timeSpan.textContent = '02:00';
-      return;
-    }
-    showToast('🦸‍♂️ ¡Pecho orgulloso, hombros atrás, mirada arriba y sonrisa de poder!');
-    powerPoseInterval = setInterval(() => {
-      remainingPower--;
-      const m = String(Math.floor(remainingPower / 60)).padStart(2, '0');
-      const s = String(remainingPower % 60).padStart(2, '0');
-      timeSpan.textContent = `${m}:${s}`;
-      if (remainingPower <= 0) {
-        clearInterval(powerPoseInterval);
-        powerPoseInterval = null;
-        remainingPower = 120;
-        timeSpan.textContent = '02:00';
-        state.checks.fis_postura = true;
-        syncCheckboxesFromState();
-        launchConfetti();
-        awardXPAndCoins(50, 20, '🔥 ¡2 minutos de Posición de Poder logrados!');
-      }
-    }, 1000);
-  });
-
-  // Meditación Guiada con Cuenta Regresiva Exacta Segundo por Segundo (4s Inhala, 4s Sostén, 4s Exhala)
-  const btnBreathe = document.getElementById('btn-breathe-guide');
-  const breatheStatus = document.getElementById('breathe-status');
-  const breatheSecondsNum = document.getElementById('breathe-seconds-num');
-  const breatheCircle = document.getElementById('breathe-visual-circle');
-  const breatheCycleCounter = document.getElementById('breathe-cycle-counter');
-
-  btnBreathe.addEventListener('click', () => {
-    if (breatheInterval) {
-      clearInterval(breatheInterval);
-      breatheInterval = null;
-      breatheCircle.className = 'breathe-circle';
-      breatheSecondsNum.textContent = '4s';
-      breatheStatus.textContent = 'Inhala (4s) • Sostén (4s) • Exhala (4s)';
-      breatheCycleCounter.textContent = '5 ciclos de respiración consciente (1 min exacto)';
-      btnBreathe.textContent = '🧘‍♂️ Iniciar Meditación Guiada (60s)';
-      return;
-    }
-
-    const phases = [
-      { name: '🌬️ Inhala paz profundamente...', cls: 'inhale' },
-      { name: '✨ Sostén el aire en calma...', cls: 'hold' },
-      { name: '🕊️ Exhala y suelta el estrés...', cls: 'exhale' }
-    ];
-
-    let currentPhaseIdx = 0;
-    let secLeftInPhase = 4;
-    let completedCycles = 0;
-    const totalCycles = 5;
-
-    const renderTick = () => {
-      const phase = phases[currentPhaseIdx];
-      breatheCircle.className = `breathe-circle ${phase.cls}`;
-      breatheSecondsNum.textContent = `${secLeftInPhase}s`;
-      breatheStatus.textContent = `${phase.name} (${secLeftInPhase}s)`;
-      breatheCycleCounter.textContent = `Ciclo ${completedCycles + 1} de ${totalCycles}`;
-      btnBreathe.textContent = '⏹️ Detener Meditación';
-    };
-
-    renderTick();
-
-    breatheInterval = setInterval(() => {
-      secLeftInPhase--;
-      if (secLeftInPhase <= 0) {
-        currentPhaseIdx++;
-        if (currentPhaseIdx >= phases.length) {
-          currentPhaseIdx = 0;
-          completedCycles++;
-          if (completedCycles >= totalCycles) {
-            clearInterval(breatheInterval);
-            breatheInterval = null;
-            breatheCircle.className = 'breathe-circle';
-            breatheSecondsNum.textContent = '✓';
-            breatheStatus.textContent = '¡Mente en calma y corazón en paz!';
-            breatheCycleCounter.textContent = 'Meditación de 1 minuto completada ✓';
-            btnBreathe.textContent = '🧘‍♂️ Volver a Meditar (60s)';
-            state.checks.len_meditar = true;
-            syncCheckboxesFromState();
-            launchConfetti();
-            awardXPAndCoins(50, 20, '🧘‍♂️ ¡Meditación de 60s completada!');
-            return;
-          }
-        }
-        secLeftInPhase = 4;
-      }
-      renderTick();
-    }, 1000);
-  });
-
-  const btnNextHabit = document.getElementById('btn-next-happiness-habit');
-  const habitBox = document.getElementById('suggested-habit-text');
-  btnNextHabit.addEventListener('click', () => {
-    currentHabitIndex = (currentHabitIndex + 1) % HAPPINESS_HABITS_POOL.length;
-    habitBox.innerHTML = `💡 <strong>Recomendación de hoy:</strong> ${HAPPINESS_HABITS_POOL[currentHabitIndex]}`;
-  });
-}
-
-function bindTextInput(elementId, stateKey) {
-  const el = document.getElementById(elementId);
+function bindTextInput(id, key) {
+  const el = document.getElementById(id);
   if (!el) return;
-  el.value = state.inputs[stateKey] ?? '';
+  el.value = state.inputs[key] ?? '';
   el.addEventListener('input', () => {
-    state.inputs[stateKey] = el.value;
+    state.inputs[key] = el.value;
     saveState();
   });
 }
 
-function bindGoalSlider(sliderId, labelId, stateKey) {
+function bindGoalSlider(sliderId, labelId, key) {
   const slider = document.getElementById(sliderId);
   const label = document.getElementById(labelId);
   if (!slider || !label) return;
-  slider.value = state.inputs[stateKey] ?? 0;
+  slider.value = Number(state.inputs[key]) || 0;
   label.textContent = `${slider.value}%`;
-
   slider.addEventListener('input', () => {
-    state.inputs[stateKey] = Number(slider.value);
+    state.inputs[key] = Number(slider.value);
     label.textContent = `${slider.value}%`;
     state.checks.enf_objetivos = true;
     syncCheckboxesFromState();
@@ -1471,20 +1550,18 @@ function bindGoalSlider(sliderId, labelId, stateKey) {
 
 function syncCheckboxesFromState() {
   document.querySelectorAll('.pillar-check').forEach((cb) => {
-    const id = cb.dataset.id;
-    cb.checked = !!state.checks[id];
+    cb.checked = !!state.checks[cb.dataset.id];
   });
   syncScheduleClones();
 }
 
 function updateScheduleCounters() {
-  const blocks = [
+  [
     { selector: '.schedule-morning input[type="checkbox"]', labelId: 'sched-prog-morning' },
     { selector: '.schedule-day input[type="checkbox"]', labelId: 'sched-prog-day' },
     { selector: '.schedule-afternoon input[type="checkbox"]', labelId: 'sched-prog-afternoon' },
     { selector: '.schedule-night input[type="checkbox"]', labelId: 'sched-prog-night' }
-  ];
-  blocks.forEach((b) => {
+  ].forEach((b) => {
     const inputs = document.querySelectorAll(b.selector);
     const checked = Array.from(inputs).filter((i) => i.checked).length;
     const label = document.getElementById(b.labelId);
@@ -1505,32 +1582,20 @@ function syncScheduleClones() {
 }
 
 function initScheduleModeSync() {
-  const modeBtns = document.querySelectorAll('.mode-switch-btn');
+  const modeBtns = document.querySelectorAll('.mode-switch-btn[data-viewmode]');
   const pillarsGrid = document.querySelector('.pillars-three-columns');
-  const mobileSwitcher = document.querySelector('.mobile-pillars-switcher');
   const scheduleGrid = document.getElementById('schedule-four-blocks');
-
   if (!pillarsGrid || !scheduleGrid) return;
 
   function setViewMode(mode) {
     modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.viewmode === mode));
-    if (mode === 'schedule') {
-      pillarsGrid.classList.add('hidden');
-      if (mobileSwitcher) mobileSwitcher.classList.add('hidden');
-      scheduleGrid.classList.remove('hidden');
-    } else {
-      scheduleGrid.classList.add('hidden');
-      pillarsGrid.classList.remove('hidden');
-      if (mobileSwitcher) mobileSwitcher.classList.remove('hidden');
-    }
+    pillarsGrid.classList.toggle('hidden', mode === 'schedule');
+    scheduleGrid.classList.toggle('hidden', mode !== 'schedule');
     localStorage.setItem('mr_muevase_view_mode', mode);
   }
 
-  modeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setViewMode(btn.dataset.viewmode));
-  });
+  modeBtns.forEach((btn) => btn.addEventListener('click', () => setViewMode(btn.dataset.viewmode)));
 
-  // Sincronización bidireccional (Horario <-> Pilares) disparando los eventos de XP de app.js
   document.querySelectorAll('.sync-pillar-check').forEach((clone) => {
     clone.addEventListener('change', () => {
       const orig = document.querySelector(`.pillar-check[data-id="${clone.dataset.targetId}"]`);
@@ -1562,176 +1627,272 @@ function initScheduleModeSync() {
   if (savedMode) setViewMode(savedMode);
 }
 
-function updateBatteryUI() {
-  const fisIds = ['fis_postura', 'fis_rutina_yt', 'fis_movimiento', 'fis_neat', 'fis_extra'];
-  const enfIds = ['enf_objetivos', 'enf_foto_paciencia', 'enf_impulso', 'enf_terminacion', 'enf_reflexion', 'enf_celebracion'];
-  const lenIds = ['len_meditar', 'len_alimentos', 'len_habitos_felicidad', 'len_manifestar', 'len_gratitud', 'len_amor', 'len_sueno'];
+// =========================================================================
+// 9. ENFOQUE (4 LLAVES Y 7 HÁBITOS) + LENGUAJE (MANIFIESTO Y AMOR)
+// =========================================================================
+function initEnfoqueDeepKeysAndHabits() {
+  const keyTabBtns = document.querySelectorAll('.key-tab-btn');
+  const keyPanels = {
+    impulso: document.getElementById('keypanel-impulso'),
+    terminacion: document.getElementById('keypanel-terminacion'),
+    reflexion: document.getElementById('keypanel-reflexion'),
+    celebracion: document.getElementById('keypanel-celebracion')
+  };
 
-  const fisScore = fisIds.filter((id) => state.checks[id]).length;
-  const enfScore = enfIds.filter((id) => state.checks[id]).length;
-  const lenScore = lenIds.filter((id) => state.checks[id]).length;
-
-  const totalDone = fisScore + enfScore + lenScore;
-  const totalPossible = fisIds.length + enfIds.length + lenIds.length; // 18
-  const pct = Math.round((totalDone / totalPossible) * 100);
-
-  document.getElementById('score-fisiologia').textContent = `${fisScore}/${fisIds.length}`;
-  document.getElementById('score-enfoque').textContent = `${enfScore}/${enfIds.length}`;
-  document.getElementById('score-lenguaje').textContent = `${lenScore}/${lenIds.length}`;
-
-  document.getElementById('pill-prog-fis').textContent = `${fisScore}/${fisIds.length} listos`;
-  document.getElementById('pill-prog-enf').textContent = `${enfScore}/${enfIds.length} listos`;
-  document.getElementById('pill-prog-len').textContent = `${lenScore}/${lenIds.length} listos`;
-
-  const missionCounter = document.getElementById('total-checks-done-label');
-  if (missionCounter) missionCounter.textContent = `${totalDone} de ${totalPossible}`;
-
-  // Actualizar HUD Superior (XP y Monedas)
-  const hudXp = document.getElementById('hud-xp-value');
-  const hudCoins = document.getElementById('hud-coins-value');
-  if (hudXp) hudXp.textContent = Number(state.xp || 0).toLocaleString('es-MX');
-  if (hudCoins) hudCoins.textContent = Number(state.coins || 0).toLocaleString('es-MX');
-
-  // Actualizar Avatar Evolucionable y Nivel RPG
-  const xp = state.xp || 0;
-  const levelBadge = document.getElementById('user-level-badge');
-  const avatarEmoji = document.getElementById('hero-avatar-emoji');
-  const levelChip = document.getElementById('hero-level-chip');
-  const statusMsg = document.getElementById('hero-status-msg');
-  const xpFill = document.getElementById('xp-bar-fill');
-  const xpNextLabel = document.getElementById('xp-next-level-text');
-
-  if (xp >= 1500) {
-    if (levelBadge) levelBadge.textContent = '👑 Nivel 4: Leyenda Mr. Muévase';
-    if (avatarEmoji) avatarEmoji.textContent = '🦸‍♂️';
-    if (levelChip) levelChip.textContent = 'NIVEL 4';
-    if (xpFill) xpFill.style.width = '100%';
-    if (xpNextLabel) xpNextLabel.textContent = '¡Nivel Máximo Alcanzado!';
-  } else if (xp >= 800) {
-    if (levelBadge) levelBadge.textContent = '⚡ Nivel 3: Guerrero de Disciplina';
-    if (avatarEmoji) avatarEmoji.textContent = '🦸‍♂️';
-    if (levelChip) levelChip.textContent = 'NIVEL 3';
-    if (xpFill) xpFill.style.width = `${Math.min(100, ((xp - 800) / 700) * 100)}%`;
-    if (xpNextLabel) xpNextLabel.textContent = `${xp} / 1,500 XP para Nivel 4`;
-  } else if (xp >= 300) {
-    if (levelBadge) levelBadge.textContent = '🔥 Nivel 2: Rompedor de Patrones';
-    if (avatarEmoji) avatarEmoji.textContent = '🏃‍♂️';
-    if (levelChip) levelChip.textContent = 'NIVEL 2';
-    if (xpFill) xpFill.style.width = `${Math.min(100, ((xp - 300) / 500) * 100)}%`;
-    if (xpNextLabel) xpNextLabel.textContent = `${xp} / 800 XP para Nivel 3`;
-  } else {
-    if (levelBadge) levelBadge.textContent = '🌱 Nivel 1: Aprendiz en Movimiento';
-    if (avatarEmoji) avatarEmoji.textContent = pct >= 50 ? '🏃‍♂️' : '🚶‍♂️';
-    if (levelChip) levelChip.textContent = 'NIVEL 1';
-    if (xpFill) xpFill.style.width = `${Math.min(100, (xp / 300) * 100)}%`;
-    if (xpNextLabel) xpNextLabel.textContent = `${xp} / 300 XP para Nivel 2`;
-  }
-
-  if (statusMsg) {
-    if (pct >= 75) {
-      statusMsg.textContent = '🔥 ¡Tu Avatar está en modo Super-Héroe con la Pila en Verde!';
-    } else if (pct >= 35) {
-      statusMsg.textContent = '⚡ ¡Tu Avatar tomó impulso! Sigue marcando misiones para llegar a Verde.';
-    } else {
-      statusMsg.textContent = '💡 Marca checks en tus 3 Pilares para darle energía a tu Avatar hoy.';
-    }
-  }
-
-  // Actualizar Batalla contra el Jefe del Día (HP baja conforme sube pct)
-  const boss = DAILY_BOSSES[state.bossIndex || 0] || DAILY_BOSSES[0];
-  const bossHp = Math.max(0, 100 - pct);
-  const bossBox = document.getElementById('rpg-boss-box');
-  const bossEmojiEl = document.getElementById('boss-emoji');
-  const bossNameEl = document.getElementById('boss-name-title');
-  const bossTauntEl = document.getElementById('boss-taunt-text');
-  const bossHpFill = document.getElementById('boss-hp-fill');
-  const bossHpLabel = document.getElementById('boss-hp-label');
-
-  if (bossHpFill) bossHpFill.style.width = `${bossHp}%`;
-
-  if (bossHp <= 20) {
-    if (bossBox) bossBox.classList.add('boss-defeated');
-    if (bossEmojiEl) bossEmojiEl.textContent = '🏳️';
-    if (bossNameEl) bossNameEl.textContent = `¡${boss.name} DERROTADO HOY!`;
-    if (bossTauntEl) bossTauntEl.textContent = '“¡Tu disciplina, enfoque y amor propio me vencieron por completo hoy!”';
-    if (bossHpLabel) bossHpLabel.textContent = `🏆 ¡VICTORIA DEL DÍA! (HP del Jefe: ${bossHp}%)`;
-  } else {
-    if (bossBox) bossBox.classList.remove('boss-defeated');
-    if (bossEmojiEl) bossEmojiEl.textContent = boss.emoji;
-    if (bossNameEl) bossNameEl.textContent = boss.name;
-    if (bossTauntEl) bossTauntEl.textContent = boss.taunt;
-    if (bossHpLabel) bossHpLabel.textContent = `HP del Jefe: ${bossHp}% (Haz checks para derrotarlo)`;
-  }
-
-  document.getElementById('bar-fisiologia').style.width = `${(fisScore / fisIds.length) * 100}%`;
-  document.getElementById('bar-enfoque').style.width = `${(enfScore / enfIds.length) * 100}%`;
-  document.getElementById('bar-lenguaje').style.width = `${(lenScore / lenIds.length) * 100}%`;
-
-  updateMasterButtonState('fisiologia', fisScore === fisIds.length);
-  updateMasterButtonState('enfoque', enfScore === enfIds.length);
-  updateMasterButtonState('lenguaje', lenScore === lenIds.length);
-
-  // Actualizar las 9 celdas de la Pila (R R R | A A A | V V V)
-  const activeCellsCount = Math.min(9, Math.ceil((pct / 100) * 9));
-  const cells = document.querySelectorAll('#battery-cells-container .battery-cell');
-  cells.forEach((cell, idx) => {
-    cell.classList.toggle('active', idx < activeCellsCount || (pct > 0 && idx === 0));
+  keyTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.keytab;
+      keyTabBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      Object.keys(keyPanels).forEach((k) => keyPanels[k].classList.toggle('hidden', k !== target));
+    });
   });
 
-  const pctText = document.getElementById('battery-percent-text');
-  const statusPill = document.getElementById('battery-status-pill');
-  const lowBanner = document.getElementById('low-battery-banner');
+  document.querySelectorAll('#impulse-week-dots .day-dot').forEach((dot) => {
+    const day = dot.dataset.day;
+    dot.classList.toggle('active', !!state.subChecks.impulseDays?.[day]);
+    dot.addEventListener('click', () => {
+      state.subChecks.impulseDays[day] = !state.subChecks.impulseDays[day];
+      dot.classList.toggle('active', state.subChecks.impulseDays[day]);
+      state.checks.enf_impulso = true;
+      syncCheckboxesFromState();
+      if (state.subChecks.impulseDays[day]) awardXPAndCoins(15, 5, '🔥 Día de estabilidad marcado');
+      else { saveState(); updateBatteryUI(); }
+    });
+  });
 
-  pctText.textContent = `${pct}%`;
+  const renderBurdens = () => {
+    const box = document.getElementById('released-burdens-list');
+    if (box) box.innerHTML = (state.releasedBurdens || []).slice(0, 3).map((x) => `<div class="mini-tag-item">🕊️ ${escapeHtml(x)}</div>`).join('');
+  };
+  renderBurdens();
 
-  if (pct < 35) {
-    statusPill.className = 'pill-tag tag-red';
-    statusPill.textContent = '🔴 ¡PON CUIDADO! PILA BAJA';
-    pctText.style.color = '#e63946';
-    if (state.reminderEnabled) lowBanner.classList.remove('hidden');
-  } else if (pct < 75) {
-    statusPill.className = 'pill-tag tag-yellow';
-    statusPill.textContent = '🟡 A LA MITAD — ¡SIGUE AVANZANDO!';
-    pctText.style.color = '#d97706';
-    lowBanner.classList.add('hidden');
-  } else {
-    statusPill.className = 'pill-tag tag-green';
-    statusPill.textContent = '🟢 ¡PILA LLENA! FELICIDAD = PROGRESO';
-    pctText.style.color = '#10b981';
-    lowBanner.classList.add('hidden');
-  }
+  document.getElementById('btn-release-burden').addEventListener('click', () => {
+    const termInput = document.getElementById('input-enf-terminacion');
+    const cat = document.getElementById('select-terminacion-type').value;
+    state.releasedBurdens.unshift(termInput.value.trim() ? `${cat}: ${termInput.value.trim()}` : `${cat} hoy`);
+    termInput.value = '';
+    state.checks.enf_terminacion = true;
+    syncCheckboxesFromState();
+    renderBurdens();
+    awardXPAndCoins(25, 10, '🕊️ ¡Pendiente liberado!');
+  });
+
+  const renderVictories = () => {
+    const box = document.getElementById('victories-wall-list');
+    if (box) box.innerHTML = (state.victoriesWall || []).slice(0, 3).map((v) => `<div class="mini-tag-item">🌟 ${escapeHtml(v)}</div>`).join('');
+  };
+  renderVictories();
+
+  document.getElementById('btn-celebrate-victory').addEventListener('click', () => {
+    const celInput = document.getElementById('input-enf-celebracion');
+    state.victoriesWall.unshift(celInput.value.trim() || 'Me sorprendí cuidándome con amor hoy.');
+    celInput.value = '';
+    state.checks.enf_celebracion = true;
+    syncCheckboxesFromState();
+    renderVictories();
+    launchConfetti();
+    awardXPAndCoins(25, 15, '🎉 ¡Victoria celebrada!');
+  });
+
+  const updateHabits7Counter = () => {
+    const count = Object.values(state.subChecks.habits7).filter(Boolean).length;
+    const el = document.getElementById('habits7-counter');
+    if (el) el.textContent = `${count}/7`;
+  };
+  document.querySelectorAll('.habit7-check').forEach((chk) => {
+    const h = chk.dataset.h;
+    chk.checked = !!state.subChecks.habits7[h];
+    chk.addEventListener('change', () => {
+      state.subChecks.habits7[h] = chk.checked;
+      updateHabits7Counter();
+      if (chk.checked) awardXPAndCoins(10, 5, `🔥 Hábito #${h} activo`);
+      else saveState();
+    });
+  });
+  updateHabits7Counter();
+
+  document.querySelectorAll('.habit-expand-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const body = document.getElementById(`habit-body-${btn.dataset.expand}`);
+      if (!body) return;
+      const hidden = body.classList.toggle('hidden');
+      btn.textContent = hidden ? 'Abrir ▾' : 'Cerrar ▴';
+    });
+  });
 }
 
-function updateMasterButtonState(pillar, isComplete) {
-  const btn = document.querySelector(`.btn-pillar-master-check[data-master-pillar="${pillar}"]`);
-  if (!btn) return;
-  btn.classList.toggle('completed', isComplete);
-  btn.textContent = isComplete
-    ? `✅ COMBO ${pillar.toUpperCase()} COMPLETADO HOY`
-    : `☑️ COMPLETAR COMBO ${pillar.toUpperCase()} — Alimentar Pila`;
+function initLenguajeManifestAndLove() {
+  const topicBtns = document.querySelectorAll('.m-topic-btn');
+  const quoteBox = document.getElementById('manifesto-dynamic-quote');
+  const manifestMorning = document.getElementById('manifest-morning');
+  const manifestNight = document.getElementById('manifest-night');
+
+  manifestMorning.checked = !!state.subChecks.manifestMorning;
+  manifestNight.checked = !!state.subChecks.manifestNight;
+
+  const currentTopic = state.activeManifestTopic || 'poder';
+  quoteBox.textContent = MANIFESTO_TOPICS[currentTopic] || MANIFESTO_TOPICS.poder;
+
+  topicBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mtopic === currentTopic);
+    btn.addEventListener('click', () => {
+      state.activeManifestTopic = btn.dataset.mtopic;
+      topicBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      quoteBox.textContent = MANIFESTO_TOPICS[state.activeManifestTopic] || MANIFESTO_TOPICS.poder;
+      saveState();
+    });
+  });
+
+  const onManifestToggle = () => {
+    state.subChecks.manifestMorning = manifestMorning.checked;
+    state.subChecks.manifestNight = manifestNight.checked;
+    if ((manifestMorning.checked || manifestNight.checked) && !state.checks.len_manifestar) {
+      state.checks.len_manifestar = true;
+      syncCheckboxesFromState();
+      awardXPAndCoins(25, 10, '✨ ¡Manifiesto declarado!');
+      return;
+    }
+    saveState();
+    updateBatteryUI();
+  };
+  manifestMorning.addEventListener('change', onManifestToggle);
+  manifestNight.addEventListener('change', onManifestToggle);
+
+  const loveSelect = document.getElementById('select-love-action');
+  if (loveSelect) {
+    loveSelect.value = state.inputs.lenAmorAction || 'espejo';
+    loveSelect.addEventListener('change', () => {
+      state.inputs.lenAmorAction = loveSelect.value;
+      state.checks.len_amor = true;
+      syncCheckboxesFromState();
+      awardXPAndCoins(25, 10, '❤️ ¡Acto de amor propio registrado!');
+    });
+  }
 }
 
 // =========================================================================
-// 9. CONFIGURADOR NEAT DE PASOS DIARIOS (3K, 5K, 10K) Y ESCALERAS
+// 10. TEMPORIZADORES EXACTOS (POSICIÓN DE PODER Y MEDITACIÓN 4S-4S-4S)
+// =========================================================================
+function initTimersAndExactMeditation() {
+  const btnPower = document.getElementById('btn-power-pose-timer');
+  const timeSpan = document.getElementById('power-pose-time');
+  let remPower = 120;
+
+  btnPower.addEventListener('click', () => {
+    if (powerPoseInterval) {
+      clearInterval(powerPoseInterval);
+      powerPoseInterval = null;
+      remPower = 120;
+      timeSpan.textContent = '02:00';
+      return;
+    }
+    showToast('🦸‍♂️ ¡Pecho orgulloso, hombros atrás y mirada arriba!');
+    powerPoseInterval = setInterval(() => {
+      remPower--;
+      timeSpan.textContent = `${String(Math.floor(remPower / 60)).padStart(2, '0')}:${String(remPower % 60).padStart(2, '0')}`;
+      if (remPower <= 0) {
+        clearInterval(powerPoseInterval);
+        powerPoseInterval = null;
+        remPower = 120;
+        timeSpan.textContent = '02:00';
+        state.checks.fis_postura = true;
+        syncCheckboxesFromState();
+        launchConfetti();
+        awardXPAndCoins(50, 20, '🔥 ¡2 min de Posición de Poder completados!');
+      }
+    }, 1000);
+  });
+
+  const btnBreathe = document.getElementById('btn-breathe-guide');
+  const breatheStatus = document.getElementById('breathe-status');
+  const breatheSecNum = document.getElementById('breathe-seconds-num');
+  const breatheCircle = document.getElementById('breathe-visual-circle');
+  const breatheCycle = document.getElementById('breathe-cycle-counter');
+
+  btnBreathe.addEventListener('click', () => {
+    if (breatheInterval) {
+      clearInterval(breatheInterval);
+      breatheInterval = null;
+      breatheCircle.className = 'breathe-circle';
+      breatheSecNum.textContent = '4s';
+      breatheStatus.textContent = 'Inhala (4s) • Sostén (4s) • Exhala (4s)';
+      breatheCycle.textContent = '5 ciclos (60s exactos)';
+      btnBreathe.textContent = '🧘‍♂️ Iniciar Respiración';
+      return;
+    }
+
+    const phases = [
+      { name: '🌬️ Inhala profundo...', cls: 'inhale' },
+      { name: '✨ Sostén en calma...', cls: 'hold' },
+      { name: '🕊️ Exhala y suelta...', cls: 'exhale' }
+    ];
+    let phaseIdx = 0;
+    let secLeft = 4;
+    let cycle = 0;
+
+    const tickRender = () => {
+      const p = phases[phaseIdx];
+      breatheCircle.className = `breathe-circle ${p.cls}`;
+      breatheSecNum.textContent = `${secLeft}s`;
+      breatheStatus.textContent = `${p.name} (${secLeft}s)`;
+      breatheCycle.textContent = `Ciclo ${cycle + 1} de 5`;
+      btnBreathe.textContent = '⏹️ Detener';
+    };
+    tickRender();
+
+    breatheInterval = setInterval(() => {
+      secLeft--;
+      if (secLeft <= 0) {
+        phaseIdx++;
+        if (phaseIdx >= phases.length) {
+          phaseIdx = 0;
+          cycle++;
+          if (cycle >= 5) {
+            clearInterval(breatheInterval);
+            breatheInterval = null;
+            breatheCircle.className = 'breathe-circle';
+            breatheSecNum.textContent = '✓';
+            breatheStatus.textContent = '¡Mente en paz! ✓';
+            breatheCycle.textContent = 'Meditación de 60s completada';
+            btnBreathe.textContent = '🧘‍♂️ Volver a Meditar';
+            state.checks.len_meditar = true;
+            syncCheckboxesFromState();
+            launchConfetti();
+            awardXPAndCoins(50, 20, '🧘‍♂️ ¡Meditación 60s completada!');
+            return;
+          }
+        }
+        secLeft = 4;
+      }
+      tickRender();
+    }, 1000);
+  });
+
+  document.getElementById('btn-next-happiness-habit').addEventListener('click', () => {
+    currentHabitIndex = (currentHabitIndex + 1) % HAPPINESS_HABITS_POOL.length;
+    document.getElementById('suggested-habit-text').textContent = `💡 ${HAPPINESS_HABITS_POOL[currentHabitIndex]}`;
+  });
+}
+
+// =========================================================================
+// 11. NEAT STEPS + ACTUALIZACIÓN DE PILA Y HUD
 // =========================================================================
 function initNEATSteps() {
   const goalPills = document.querySelectorAll('.step-pill');
   const slider = document.getElementById('steps-slider');
-  const currentLabel = document.getElementById('current-steps-label');
+  const curLabel = document.getElementById('current-steps-label');
   const goalLabel = document.getElementById('goal-steps-label');
   const stairsLabel = document.getElementById('stairs-count');
-  const btnStairs = document.getElementById('btn-add-stairs');
 
   const renderSteps = () => {
     slider.max = state.stepsGoal;
     slider.value = Math.min(state.currentSteps, state.stepsGoal);
-    currentLabel.textContent = Number(state.currentSteps).toLocaleString('es-MX');
+    curLabel.textContent = Number(state.currentSteps).toLocaleString('es-MX');
     goalLabel.textContent = Number(state.stepsGoal).toLocaleString('es-MX');
-    stairsLabel.textContent = state.stairsCount || 0;
-
-    goalPills.forEach((p) => {
-      p.classList.toggle('active', Number(p.dataset.goal) === Number(state.stepsGoal));
-    });
+    stairsLabel.textContent = Number(state.stairsCount) || 0;
+    goalPills.forEach((p) => p.classList.toggle('active', Number(p.dataset.goal) === Number(state.stepsGoal)));
 
     if (state.currentSteps >= state.stepsGoal && !state.checks.fis_neat) {
       state.checks.fis_neat = true;
@@ -1740,27 +1901,19 @@ function initNEATSteps() {
       awardXPAndCoins(40, 20, '👟 ¡Meta de pasos diarios cumplida!');
     }
   };
-
   renderSteps();
 
   goalPills.forEach((pill) => {
     pill.addEventListener('click', () => {
       const val = pill.dataset.goal;
       if (val === 'custom') {
-        const customVal = prompt(
-          'Escribe tu nueva meta diaria de pasos cuando te sientas listo (ej. 4000, 7500, 12000):',
-          state.stepsGoal
-        );
-        const parsed = parseInt(customVal, 10);
-        if (!isNaN(parsed) && parsed >= 500) {
-          state.stepsGoal = parsed;
-        }
+        const custom = parseInt(prompt('Nueva meta diaria de pasos (ej. 4000, 7500):', state.stepsGoal), 10);
+        if (!isNaN(custom) && custom >= 500) state.stepsGoal = custom;
       } else {
         state.stepsGoal = Number(val);
       }
       saveState();
       renderSteps();
-      showToast(`👟 Meta de pasos configurada en ${state.stepsGoal.toLocaleString('es-MX')} pasos diarios.`);
     });
   });
 
@@ -1773,51 +1926,166 @@ function initNEATSteps() {
   document.querySelectorAll('[data-add-steps]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const add = Number(btn.dataset.addSteps);
-      state.currentSteps = Math.min(state.stepsGoal + 5000, (state.currentSteps || 0) + add);
+      state.currentSteps = Math.min(state.stepsGoal + 5000, (Number(state.currentSteps) || 0) + add);
       saveState();
       renderSteps();
-      awardXPAndCoins(10, 5, `👟 +${add} pasos sumados a tu NEAT`);
+      awardXPAndCoins(10, 5, `👟 +${add} pasos NEAT`);
     });
   });
 
-  btnStairs.addEventListener('click', () => {
-    state.stairsCount = (state.stairsCount || 0) + 1;
-    state.currentSteps = (state.currentSteps || 0) + 150;
+  document.getElementById('btn-add-stairs').addEventListener('click', () => {
+    state.stairsCount = (Number(state.stairsCount) || 0) + 1;
+    state.currentSteps = (Number(state.currentSteps) || 0) + 150;
     state.checks.fis_neat = true;
     syncCheckboxesFromState();
     renderSteps();
-    awardXPAndCoins(20, 10, '🪜 ¡Subiste escaleras! NEAT activado');
+    awardXPAndCoins(20, 10, '🪜 ¡Escaleras sumadas!');
+  });
+}
+
+function updateBatteryUI() {
+  const fisIds = ['fis_postura', 'fis_rutina_yt', 'fis_movimiento', 'fis_neat', 'fis_extra'];
+  const enfIds = ['enf_objetivos', 'enf_foto_paciencia', 'enf_impulso', 'enf_terminacion', 'enf_reflexion', 'enf_celebracion'];
+  const lenIds = ['len_meditar', 'len_alimentos', 'len_habitos_felicidad', 'len_manifestar', 'len_gratitud', 'len_amor', 'len_sueno'];
+
+  const fisScore = fisIds.filter((id) => state.checks[id]).length;
+  const enfScore = enfIds.filter((id) => state.checks[id]).length;
+  const lenScore = lenIds.filter((id) => state.checks[id]).length;
+  const totalDone = fisScore + enfScore + lenScore;
+  const pct = Math.round((totalDone / 18) * 100);
+
+  document.getElementById('score-fisiologia').textContent = `${fisScore}/5`;
+  document.getElementById('score-enfoque').textContent = `${enfScore}/6`;
+  document.getElementById('score-lenguaje').textContent = `${lenScore}/7`;
+  document.getElementById('pill-prog-fis').textContent = `${fisScore}/5 listos`;
+  document.getElementById('pill-prog-enf').textContent = `${enfScore}/6 listos`;
+  document.getElementById('pill-prog-len').textContent = `${lenScore}/7 listos`;
+  document.getElementById('total-checks-done-label').textContent = `${totalDone} de 18`;
+
+  const xp = Number(state.xp) || 0;
+  document.getElementById('hud-xp-value').textContent = xp.toLocaleString('es-MX');
+  document.getElementById('hud-coins-value').textContent = Number(state.coins || 0).toLocaleString('es-MX');
+  document.getElementById('hud-battery-pct').textContent = `${pct}%`;
+
+  const lvlBadge = document.getElementById('user-level-badge');
+  const lvlChip = document.getElementById('hero-level-chip');
+  const hudLvlShort = document.getElementById('hud-lvl-short');
+  const avatarEmoji = document.getElementById('hero-avatar-emoji');
+  const xpFill = document.getElementById('xp-bar-fill');
+  const xpCur = document.getElementById('xp-current-level-text');
+  const xpNext = document.getElementById('xp-next-level-text');
+
+  if (xp >= 1500) {
+    lvlBadge.textContent = '👑 Leyenda Mr. Muévase';
+    lvlChip.textContent = 'LVL 4';
+    hudLvlShort.textContent = 'Nvl 4';
+    avatarEmoji.textContent = '🦸‍♂️';
+    xpFill.style.width = '100%';
+    xpCur.textContent = `${xp} XP`;
+    xpNext.textContent = '¡Rango Máximo!';
+  } else if (xp >= 800) {
+    lvlBadge.textContent = '⚡ Guerrero de Disciplina';
+    lvlChip.textContent = 'LVL 3';
+    hudLvlShort.textContent = 'Nvl 3';
+    avatarEmoji.textContent = '🦸‍♂️';
+    xpFill.style.width = `${Math.min(100, ((xp - 800) / 700) * 100)}%`;
+    xpCur.textContent = `${xp} / 1,500 XP`;
+    xpNext.textContent = 'Siguiente: Nivel 4';
+  } else if (xp >= 300) {
+    lvlBadge.textContent = '🔥 Rompedor de Patrones';
+    lvlChip.textContent = 'LVL 2';
+    hudLvlShort.textContent = 'Nvl 2';
+    avatarEmoji.textContent = '🏃‍♂️';
+    xpFill.style.width = `${Math.min(100, ((xp - 300) / 500) * 100)}%`;
+    xpCur.textContent = `${xp} / 800 XP`;
+    xpNext.textContent = 'Siguiente: Nivel 3';
+  } else {
+    lvlBadge.textContent = '🌱 Aprendiz en Movimiento';
+    lvlChip.textContent = 'LVL 1';
+    hudLvlShort.textContent = 'Nvl 1';
+    avatarEmoji.textContent = pct >= 50 ? '🏃‍♂️' : '🚶‍♂️';
+    xpFill.style.width = `${Math.min(100, (xp / 300) * 100)}%`;
+    xpCur.textContent = `${xp} / 300 XP`;
+    xpNext.textContent = 'Siguiente: Nivel 2';
+  }
+
+  // Boss HP
+  const boss = DAILY_BOSSES[Number(state.bossIndex) || 0] || DAILY_BOSSES[0];
+  const bossHp = Math.max(0, 100 - pct);
+  const bossBox = document.getElementById('rpg-boss-box');
+  document.getElementById('boss-hp-fill').style.width = `${bossHp}%`;
+  if (bossHp <= 20) {
+    bossBox.classList.add('boss-defeated');
+    document.getElementById('boss-emoji').textContent = '🏳️';
+    document.getElementById('boss-name-title').textContent = `¡${boss.name} DERROTADO!`;
+    document.getElementById('boss-taunt-text').textContent = '“¡Tu disciplina me venció por completo hoy!”';
+    document.getElementById('boss-hp-label').textContent = `🏆 VICTORIA (${bossHp}%)`;
+  } else {
+    bossBox.classList.remove('boss-defeated');
+    document.getElementById('boss-emoji').textContent = boss.emoji;
+    document.getElementById('boss-name-title').textContent = boss.name;
+    document.getElementById('boss-taunt-text').textContent = boss.taunt;
+    document.getElementById('boss-hp-label').textContent = `${bossHp}%`;
+  }
+
+  // Batería 9 celdas
+  const activeCells = Math.min(9, Math.ceil((pct / 100) * 9));
+  document.querySelectorAll('#battery-cells-container .battery-cell').forEach((cell, idx) => {
+    cell.classList.toggle('active', idx < activeCells || (pct > 0 && idx === 0));
+  });
+
+  const pctText = document.getElementById('battery-percent-text');
+  const statusPill = document.getElementById('battery-status-pill');
+  const lowBanner = document.getElementById('low-battery-banner');
+  pctText.textContent = `${pct}%`;
+
+  if (pct < 35) {
+    statusPill.className = 'pill-tag tag-red';
+    statusPill.textContent = '🔴 ¡PON CUIDADO! PILA BAJA';
+    pctText.style.color = '#ffb4ab';
+    lowBanner.classList.remove('hidden');
+  } else if (pct < 75) {
+    statusPill.className = 'pill-tag tag-yellow';
+    statusPill.textContent = '🟡 A LA MITAD — ¡SIGUE!';
+    pctText.style.color = '#ffd028';
+    lowBanner.classList.add('hidden');
+  } else {
+    statusPill.className = 'pill-tag tag-green';
+    statusPill.textContent = '🟢 ¡PILA LLENA!';
+    pctText.style.color = '#17b890';
+    lowBanner.classList.add('hidden');
+  }
+
+  [
+    ['fisiologia', fisScore === 5],
+    ['enfoque', enfScore === 6],
+    ['lenguaje', lenScore === 7]
+  ].forEach(([p, done]) => {
+    const btn = document.querySelector(`.btn-pillar-master-check[data-master-pillar="${p}"]`);
+    if (btn) {
+      btn.classList.toggle('completed', done);
+      btn.textContent = done ? `✅ COMBO ${p.toUpperCase()} COMPLETADO` : `☑️ COMPLETAR COMBO ${p.toUpperCase()}`;
+    }
   });
 }
 
 // =========================================================================
-// 10. APARTADO DE BLOG & COMUNIDAD MR. MUÉVASE
+// 12. BLOG & COMUNIDAD (XSS-SAFE DOM RENDERING)
 // =========================================================================
 function initBlog() {
   const form = document.getElementById('blog-post-form');
-  const imageInput = document.getElementById('post-image-input');
-  const imageNameLabel = document.getElementById('post-image-preview-name');
-  const filterBtns = document.querySelectorAll('.blog-filter-btn');
-  let activeCategory = 'all';
+  const imgInput = document.getElementById('post-image-input');
+  const imgLabel = document.getElementById('post-image-preview-name');
 
-  imageInput.addEventListener('change', (e) => {
+  imgInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      pendingBlogImageData = ev.target.result;
-      imageNameLabel.textContent = `✅ Foto lista: ${file.name}`;
-    };
-    reader.readAsDataURL(file);
-  });
-
-  filterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeCategory = btn.dataset.category;
-      filterBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderBlogFeed(activeCategory);
-    });
+    try {
+      pendingBlogImageData = await compressImageToSafeDataUrl(file, 640);
+      imgLabel.textContent = `✅ Foto lista: ${file.name}`;
+    } catch (err) {
+      showToast(`⚠️ ${err.message}`);
+    }
   });
 
   form.addEventListener('submit', (e) => {
@@ -1826,70 +2094,57 @@ function initBlog() {
     const category = document.getElementById('post-category').value;
     const milestone = document.getElementById('post-milestone').value.trim();
     const content = document.getElementById('post-content').value.trim();
-
     if (!title || !content) return;
 
-    const authorName = state.user?.name || 'Miembro Mr. Muévase';
-    const authorProfile = state.user?.profile || 'Comunidad Feliz';
-
-    const newPost = {
+    state.blogPosts.unshift({
       id: 'post-' + Date.now(),
-      author: authorName,
-      profileTag: authorProfile,
+      author: state.user?.name || 'Miembro Mr. Muévase',
+      profileTag: state.user?.profile || 'Comunidad Feliz',
       category,
       milestone: milestone || '⚡ Felicidad = Progreso',
       title,
       content,
       date: 'Justo ahora',
       featured: false,
-      image: pendingBlogImageData || '',
+      image: isSafeImageDataUrl(pendingBlogImageData) ? pendingBlogImageData : '',
       reactions: { fire: 1, heart: 1, clap: 1 },
       comments: []
-    };
+    });
 
-    state.blogPosts.unshift(newPost);
     pendingBlogImageData = '';
-    imageNameLabel.textContent = '';
+    imgLabel.textContent = '';
     form.reset();
-    renderBlogFeed(activeCategory);
+    renderBlogFeed();
     launchConfetti();
-    awardXPAndCoins(50, 25, '🌎 ¡Avance publicado en el Blog de la Comunidad!');
+    awardXPAndCoins(50, 25, '🌎 ¡Publicado en la Comunidad!');
   });
 
-  renderBlogFeed(activeCategory);
+  renderBlogFeed();
 }
 
-function renderBlogFeed(filterCategory = 'all') {
+function renderBlogFeed() {
   const feedEl = document.getElementById('blog-feed-list');
   const countBadge = document.getElementById('blog-count-badge');
-  const totalCountEl = document.getElementById('community-posts-count');
+  if (countBadge) countBadge.textContent = state.blogPosts.length;
+  if (!feedEl) return;
 
-  countBadge.textContent = state.blogPosts.length;
-  totalCountEl.textContent = state.blogPosts.length;
+  feedEl.textContent = '';
 
-  const filtered =
-    filterCategory === 'all'
-      ? state.blogPosts
-      : state.blogPosts.filter((p) => p.category === filterCategory);
-
-  feedEl.innerHTML = '';
-
-  filtered.forEach((post) => {
+  state.blogPosts.forEach((post) => {
     const card = document.createElement('article');
     card.className = `blog-post-card ${post.featured ? 'featured-founder' : ''}`;
-
-    const initials = post.author
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
+    const safeId = escapeHtml(post.id);
+    const initials = escapeHtml(
+      String(post.author || 'MM')
+        .split(' ')
+        .map((n) => n[0] || '')
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    );
 
     const commentsHtml = (post.comments || [])
-      .map(
-        (c) =>
-          `<div class="comment-item"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</div>`
-      )
+      .map((c) => `<div class="comment-item"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</div>`)
       .join('');
 
     card.innerHTML = `
@@ -1901,53 +2156,43 @@ function renderBlogFeed(filterCategory = 'all') {
             <div class="author-sub">${escapeHtml(post.profileTag)} • ${escapeHtml(post.date)}</div>
           </div>
         </div>
-        <div class="post-badges">
-          <span class="pill-tag tag-green">${escapeHtml(post.milestone)}</span>
-          <span class="pill-tag tag-turquoise">${escapeHtml(post.category)}</span>
-        </div>
+        <span class="pill-tag tag-green">${escapeHtml(post.milestone)}</span>
       </div>
-
       <h3 class="post-title">${escapeHtml(post.title)}</h3>
       <p class="post-body">${escapeHtml(post.content)}</p>
-      ${
-        post.image
-          ? `<div class="post-image-wrap"><img src="${post.image}" alt="Foto de avance" /></div>`
-          : ''
-      }
-
+      <div class="post-image-slot"></div>
       <div class="post-actions-bar">
-        <button type="button" class="btn-reaction" data-react="fire" data-id="${post.id}">
-          🔥 ¡Muévase! (${post.reactions.fire})
-        </button>
-        <button type="button" class="btn-reaction" data-react="heart" data-id="${post.id}">
-          ❤️ Amor (${post.reactions.heart})
-        </button>
-        <button type="button" class="btn-reaction" data-react="clap" data-id="${post.id}">
-          👏 Orgullo (${post.reactions.clap})
-        </button>
+        <button type="button" class="btn-reaction" data-react="fire" data-id="${safeId}">🔥 ¡Muévase! (${Number(post.reactions?.fire) || 0})</button>
+        <button type="button" class="btn-reaction" data-react="heart" data-id="${safeId}">❤️ (${Number(post.reactions?.heart) || 0})</button>
+        <button type="button" class="btn-reaction" data-react="clap" data-id="${safeId}">👏 (${Number(post.reactions?.clap) || 0})</button>
       </div>
-
       <div class="comments-section">
-        <div class="comments-list">${commentsHtml}</div>
-        <form class="comment-form" data-post-id="${post.id}">
-          <input type="text" placeholder="Escribe un mensaje de ánimo para ${escapeHtml(post.author)}..." required />
-          <button type="submit" class="btn-secondary-sm">Comentar (+10 XP)</button>
+        <div>${commentsHtml}</div>
+        <form class="comment-form" data-post-id="${safeId}">
+          <input type="text" placeholder="Escribe ánimo para ${escapeHtml(post.author)}..." required maxlength="300" />
+          <button type="submit" class="btn-secondary-sm">+10 XP</button>
         </form>
-      </div>
-    `;
+      </div>`;
+
+    if (post.image && isSafeImageDataUrl(post.image)) {
+      const slot = card.querySelector('.post-image-slot');
+      const img = document.createElement('img');
+      img.src = post.image;
+      img.alt = 'Avance comunitario';
+      img.style.cssText = 'width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin-bottom:0.65rem';
+      slot.appendChild(img);
+    }
 
     feedEl.appendChild(card);
   });
 
   feedEl.querySelectorAll('.btn-reaction').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const postId = btn.dataset.id;
-      const reactType = btn.dataset.react;
-      const post = state.blogPosts.find((p) => p.id === postId);
+      const post = state.blogPosts.find((p) => p.id === btn.dataset.id);
       if (post) {
-        post.reactions[reactType] = (post.reactions[reactType] || 0) + 1;
+        post.reactions[btn.dataset.react] = (Number(post.reactions[btn.dataset.react]) || 0) + 1;
         awardXPAndCoins(5, 2);
-        renderBlogFeed(filterCategory);
+        renderBlogFeed();
       }
     });
   });
@@ -1955,80 +2200,54 @@ function renderBlogFeed(filterCategory = 'all') {
   feedEl.querySelectorAll('.comment-form').forEach((cForm) => {
     cForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const postId = cForm.dataset.postId;
+      const post = state.blogPosts.find((p) => p.id === cForm.dataset.postId);
       const input = cForm.querySelector('input');
       const text = input.value.trim();
-      if (!text) return;
-
-      const post = state.blogPosts.find((p) => p.id === postId);
-      if (post) {
-        post.comments.push({
-          author: state.user?.name || 'Miembro Mr. Muévase',
-          text
-        });
-        renderBlogFeed(filterCategory);
-        awardXPAndCoins(10, 5, '💬 ¡Apoyaste a un miembro de la comunidad!');
-      }
+      if (!post || !text) return;
+      post.comments.push({ author: state.user?.name || 'Miembro Mr. Muévase', text });
+      renderBlogFeed();
+      awardXPAndCoins(10, 5, '💬 ¡Comentario enviado!');
     });
   });
 }
 
 // =========================================================================
-// 11. INVENTARIO DE FIN DE SEMANA E HISTORIAL DIARIO
+// 13. INVENTARIO SEMANAL Y PARTIDAS GUARDADAS
 // =========================================================================
 function initHistoryAndInventory() {
-  const invForm = document.getElementById('weekend-inventory-form');
-  const btnSaveSnapshot = document.getElementById('btn-save-day-snapshot');
-
-  invForm.addEventListener('submit', (e) => {
+  document.getElementById('weekend-inventory-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const wins = document.getElementById('inv-wins').value.trim();
     const improve = document.getElementById('inv-improve').value.trim();
     const weightNote = document.getElementById('inv-weight-note').value.trim();
-
     if (!wins && !improve) return;
 
     state.weekendInventories.unshift({
-      date: new Date().toLocaleDateString('es-MX', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      }),
-      wins: wins || 'Seguí adelante con paciencia.',
-      improve: improve || 'Mantener mis pasos diarios.',
+      date: new Date().toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }),
+      wins: wins || 'Seguí con pasos de bebé.',
+      improve: improve || 'Mantener constancia.',
       weightNote: weightNote || 'Progreso constante'
     });
-
-    invForm.reset();
+    e.target.reset();
     renderHistoryLists();
     launchConfetti();
-    awardXPAndCoins(100, 40, '📅 ¡Inventario de Fin de Semana completado!');
+    awardXPAndCoins(100, 40, '📅 ¡Inventario Semanal guardado!');
   });
 
-  btnSaveSnapshot.addEventListener('click', () => {
+  document.getElementById('btn-save-day-snapshot').addEventListener('click', () => {
     const totalDone = Object.values(state.checks).filter(Boolean).length;
     const pct = Math.round((totalDone / 18) * 100);
-    const reflexion = state.inputs.enfReflexion || 'Avancé con disciplina en mis 3 pilares.';
-
     state.dailySnapshots.unshift({
-      date: new Date().toLocaleDateString('es-MX', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit'
-      }),
+      date: new Date().toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
       pct,
-      steps: state.currentSteps,
-      reflexion
+      steps: Number(state.currentSteps) || 0,
+      reflexion: state.inputs.enfReflexion || 'Avancé con disciplina hoy.'
     });
-
-    state.streak = (state.streak || 1) + 1;
+    state.streak = (Number(state.streak) || 1) + 1;
     updateUserHeaderUI();
     renderHistoryLists();
     launchConfetti();
-    awardXPAndCoins(50, 25, `🔥 ¡Partida del día guardada! Racha: ${state.streak} días`);
+    awardXPAndCoins(50, 25, `🔥 ¡Partida guardada! Racha: ${state.streak}d`);
   });
 
   renderHistoryLists();
@@ -2038,43 +2257,35 @@ function renderHistoryLists() {
   const invList = document.getElementById('saved-inventories-list');
   const snapList = document.getElementById('daily-snapshots-list');
 
-  invList.innerHTML = state.weekendInventories
-    .map(
-      (item) => `
+  if (invList) {
+    invList.innerHTML = (state.weekendInventories || [])
+      .slice(0, 5)
+      .map(
+        (item) => `
       <div class="history-item-card">
         <strong>📅 ${escapeHtml(item.date)}</strong>
-        <p style="margin-top:0.35rem"><strong>✅ Lo que hice bien:</strong> ${escapeHtml(item.wins)}</p>
-        <p><strong>🌱 Para mejorar:</strong> ${escapeHtml(item.improve)}</p>
-        <p style="color:var(--brand-orange);margin-top:0.25rem"><strong>🏆 Resultado:</strong> ${escapeHtml(item.weightNote)}</p>
-      </div>
-    `
-    )
-    .join('');
-
-  if (!state.dailySnapshots.length) {
-    snapList.innerHTML = `<div class="history-item-card" style="color:var(--text-muted)">Aún no has guardado cierres diarios. Haz clic en "Guardar Partida del Día de Hoy" para registrar tu Pila de Felicidad.</div>`;
-  } else {
-    snapList.innerHTML = state.dailySnapshots
-      .map(
-        (s) => `
-        <div class="history-item-card">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong>🗓️ ${escapeHtml(s.date)}</strong>
-            <span class="pill-tag ${s.pct >= 75 ? 'tag-green' : s.pct >= 35 ? 'tag-yellow' : 'tag-red'}">Pila: ${s.pct}%</span>
-          </div>
-          <p style="margin-top:0.35rem">👟 <strong>Pasos NEAT:</strong> ${Number(s.steps).toLocaleString('es-MX')} pasos</p>
-          <p>📝 <strong>Hoja Final del Día:</strong> ${escapeHtml(s.reflexion)}</p>
-        </div>
-      `
+        <p style="font-size:0.78rem;margin-top:0.25rem">✅ ${escapeHtml(item.wins)}</p>
+        <p style="font-size:0.78rem;color:var(--text-muted)">🌱 ${escapeHtml(item.improve)}</p>
+      </div>`
       )
       .join('');
   }
-}
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  if (snapList) {
+    snapList.innerHTML = (state.dailySnapshots || []).length
+      ? state.dailySnapshots
+          .slice(0, 5)
+          .map(
+            (s) => `
+        <div class="history-item-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>🗓️ ${escapeHtml(s.date)}</strong>
+            <span class="pill-tag ${Number(s.pct) >= 75 ? 'tag-green' : Number(s.pct) >= 35 ? 'tag-yellow' : 'tag-red'}">Pila: ${Number(s.pct) || 0}%</span>
+          </div>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin-top:0.25rem">👟 ${Number(s.steps || 0).toLocaleString('es-MX')} pasos • ${escapeHtml(s.reflexion)}</p>
+        </div>`
+          )
+          .join('')
+      : `<div class="history-item-card" style="font-size:0.78rem;color:var(--text-muted)">Guarda el cierre de tu día para llevar el historial de tu Pila de Felicidad.</div>`;
+  }
 }
