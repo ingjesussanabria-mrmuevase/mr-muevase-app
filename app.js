@@ -529,7 +529,74 @@ document.addEventListener('DOMContentLoaded', () => {
   initHistoryAndInventory();
   updateBatteryUI();
   renderArcadeView();
+  syncCloudData(false);
 });
+
+async function syncCloudData(includeAdminCRM = false) {
+  const cloud = window.MrMuevaseCloud;
+  if (!cloud || !cloud.isConfigured()) return;
+
+  try {
+    const cloudEvents = await cloud.fetchWellnessEvents();
+    if (Array.isArray(cloudEvents) && cloudEvents.length) {
+      const joinedMap = new Map((state.wellnessEvents || []).map((e) => [e.id, !!e.joined]));
+      state.wellnessEvents = cloudEvents.map((ev) => ({
+        id: ev.id,
+        title: ev.title,
+        date: ev.event_date,
+        location: ev.location,
+        category: ev.category,
+        desc: ev.description || '',
+        attendees: Number(ev.attendees_count) || 0,
+        joined: joinedMap.get(ev.id) || false
+      }));
+      renderWellnessEvents();
+    }
+
+    const cloudPosts = await cloud.fetchBlogPosts();
+    if (Array.isArray(cloudPosts) && cloudPosts.length) {
+      state.blogPosts = cloudPosts.map((p) => ({
+        id: p.id,
+        author: p.author_name,
+        profileTag: p.profile_tag || 'Comunidad Mr. Muévase',
+        category: p.category || 'Avance de Peso y Hábitos',
+        milestone: p.milestone || '⚡ Felicidad = Progreso',
+        title: p.title,
+        content: p.content,
+        date: new Date(p.created_at).toLocaleDateString('es-MX'),
+        featured: !!p.is_featured,
+        image: '',
+        reactions: {
+          fire: Number(p.fire_count) || 1,
+          heart: Number(p.heart_count) || 1,
+          clap: Number(p.clap_count) || 1
+        },
+        comments: []
+      }));
+      renderBlogFeed();
+    }
+
+    if (includeAdminCRM) {
+      const cloudLeads = await cloud.fetchAllCRMLeads();
+      if (Array.isArray(cloudLeads) && cloudLeads.length) {
+        state.leadsDatabase = cloudLeads.map((l) => ({
+          id: l.id,
+          date: new Date(l.created_at).toLocaleDateString('es-MX'),
+          name: l.name,
+          email: l.email,
+          phone: l.phone,
+          profile: l.profile_type || 'Comunidad',
+          goalKg: l.goal_kg || '',
+          stage: l.stage || '🆕 Nuevo Ingreso'
+        }));
+        renderCRMLeadsTable();
+      }
+    }
+    saveState();
+  } catch (err) {
+    console.warn('Sincronización Supabase:', err);
+  }
+}
 
 // =========================================================================
 // 1. LOGIN SEGURO CON USUARIO Y CONTRASEÑA (PBKDF2 + ANTI-BOT)
@@ -600,6 +667,15 @@ function initSecureAuth() {
     accounts[email] = { name, email, phone, profile, goalKg, saltHex, hashHex, createdAt: Date.now() };
     localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 
+    // Si Supabase está conectado, registrar también en la nube (Auth + Profiles + CRM)
+    if (window.MrMuevaseCloud?.isConfigured()) {
+      try {
+        await window.MrMuevaseCloud.signUp({ name, email, phone, password, profileType: profile, goalKg });
+      } catch (cloudErr) {
+        console.warn('Registro en Supabase:', cloudErr.message);
+      }
+    }
+
     const newLead = {
       id: 'lead-' + Date.now(),
       date: new Date().toLocaleDateString('es-MX'),
@@ -650,6 +726,33 @@ function initSecureAuth() {
 
     const email = document.getElementById('login-email').value.trim().toLowerCase();
     const password = document.getElementById('login-password').value;
+
+    // Si Supabase está conectado, autenticar primero contra Supabase Auth
+    if (window.MrMuevaseCloud?.isConfigured()) {
+      try {
+        await window.MrMuevaseCloud.signIn(email, password);
+        const cloudProfile = await window.MrMuevaseCloud.fetchMyProfile();
+        recordAuthAttempt('user_login', true);
+        state.user = {
+          name: cloudProfile?.name || email.split('@')[0],
+          email,
+          phone: cloudProfile?.phone || '',
+          profile: cloudProfile?.profile_type || 'Comunidad Mr. Muévase',
+          goalKg: cloudProfile?.goal_kg || 'Sentirme pleno y feliz',
+          role: cloudProfile?.role || 'member'
+        };
+        saveState();
+        updateUserHeaderUI();
+        authModal.classList.add('hidden');
+        loginForm.reset();
+        syncCloudData(state.user.role === 'admin');
+        showToast(`☁️ ¡Sesión en la nube iniciada, ${state.user.name}!`);
+        return;
+      } catch (cloudLoginErr) {
+        // Fallback a cuenta local si aún no existe en la nube
+      }
+    }
+
     const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
     const acc = accounts[email];
 
@@ -716,6 +819,48 @@ function initAdminCRMPanel() {
   const btnSaveCfg = document.getElementById('btn-save-admin-config');
   const btnExportCsv = document.getElementById('btn-export-csv');
   const createEventForm = document.getElementById('admin-create-event-form');
+  const btnSaveSb = document.getElementById('btn-save-supabase');
+  const btnSyncSb = document.getElementById('btn-sync-supabase-now');
+  const sbStatusPill = document.getElementById('supabase-status-pill');
+
+  const updateSupabaseStatusUI = () => {
+    const cloud = window.MrMuevaseCloud;
+    if (!cloud || !sbStatusPill) return;
+    const cfg = cloud.getConfig();
+    const urlInput = document.getElementById('admin-sb-url');
+    const keyInput = document.getElementById('admin-sb-key');
+    if (urlInput) urlInput.value = cfg.url || '';
+    if (keyInput) keyInput.value = cfg.anonKey || '';
+    if (cloud.isConfigured()) {
+      sbStatusPill.className = 'pill-tag tag-green';
+      sbStatusPill.textContent = '☁️ Conectado a Supabase';
+    } else {
+      sbStatusPill.className = 'pill-tag tag-yellow';
+      sbStatusPill.textContent = 'Modo Local';
+    }
+  };
+
+  if (btnSaveSb) {
+    btnSaveSb.addEventListener('click', async () => {
+      try {
+        const u = document.getElementById('admin-sb-url').value.trim();
+        const k = document.getElementById('admin-sb-key').value.trim();
+        window.MrMuevaseCloud.saveConfig(u, k);
+        updateSupabaseStatusUI();
+        await syncCloudData(true);
+        showToast('☁️ ¡Supabase conectado! CRM y Eventos sincronizados.');
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`);
+      }
+    });
+  }
+
+  if (btnSyncSb) {
+    btnSyncSb.addEventListener('click', async () => {
+      await syncCloudData(true);
+      showToast('🔄 Datos sincronizados desde la nube.');
+    });
+  }
 
   const syncAdminView = () => {
     const hasCred = !!localStorage.getItem(ADMIN_CRED_KEY);
@@ -734,7 +879,9 @@ function initAdminCRMPanel() {
       document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
       document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
       document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
+      updateSupabaseStatusUI();
       renderCRMLeadsTable();
+      syncCloudData(true);
     } else {
       gateDiv.classList.remove('hidden');
       panelDiv.classList.add('hidden');
@@ -815,7 +962,7 @@ function initAdminCRMPanel() {
 
   btnExportCsv.addEventListener('click', exportLeadsToCSV);
 
-  createEventForm.addEventListener('submit', (e) => {
+  createEventForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = document.getElementById('evt-title').value.trim();
     const date = document.getElementById('evt-date').value.trim();
@@ -823,13 +970,24 @@ function initAdminCRMPanel() {
     const category = document.getElementById('evt-category').value;
     if (!title || !date || !location) return;
 
+    const desc = 'Evento oficial publicado desde el Admin de Mr. Muévase. ¡Acompáñanos a movernos en comunidad!';
+    let newId = 'evt-' + Date.now();
+    if (window.MrMuevaseCloud?.isConfigured()) {
+      try {
+        const created = await window.MrMuevaseCloud.createWellnessEvent({ title, date, location, category, desc });
+        if (created?.[0]?.id) newId = created[0].id;
+      } catch (err) {
+        showToast(`ℹ️ Guardado localmente (${err.message})`);
+      }
+    }
+
     state.wellnessEvents.unshift({
-      id: 'evt-' + Date.now(),
+      id: newId,
       title,
       date,
       location,
       category,
-      desc: 'Evento oficial publicado desde el Admin de Mr. Muévase. ¡Acompáñanos a movernos en comunidad!',
+      desc,
       attendees: 1,
       joined: true
     });
@@ -898,6 +1056,9 @@ function renderCRMLeadsTable() {
 
       saveState();
       renderCRMLeadsTable();
+      if (window.MrMuevaseCloud?.isConfigured() && lead.id && !String(lead.id).startsWith('lead-')) {
+        window.MrMuevaseCloud.updateLeadStage(lead.id, lead.stage).catch(() => {});
+      }
       const waUrl = cleanPhone
         ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
         : `https://wa.me/?text=${encodeURIComponent(msg)}`;
