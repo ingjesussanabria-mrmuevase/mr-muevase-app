@@ -1,462 +1,439 @@
 <!DOCTYPE html>
-<html lang="es">
+<html class="dark" lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mr. Muévase RPG | El Juego de tu Nueva Vida</title>
-  <meta name="description" content="Comunidad Mr. Muévase por Jesús Sanabria. El videojuego de la vida real para vencer la obesidad y ser feliz con Fisiología, Enfoque y Lenguaje." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://formsubmit.co https://*.supabase.co https://script.google.com https://script.googleusercontent.com;" />
+  <title>Mr. Muévase RPG | Felicidad = Progreso</title>
+  <meta name="description" content="Comunidad Mr. Muévase por Jesús Sanabria. App móvil RPG, Eventos Wellness, Coach de Resumen Diario/Semanal y CRM Comunitario." />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#F25C22" />
+  <meta name="theme-color" content="#0f131d" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- CAPA DE EFECTOS DE VIDEOJUEGO (CONFETI Y PUNTOS +XP FLOTANTES) -->
+  <!-- CAPA DE EFECTOS DE VIDEOJUEGO -->
   <div id="celebration-fx-layer" class="celebration-fx-layer" aria-hidden="true"></div>
 
-  <!-- MODAL DE REGISTRO / CREACIÓN DE TU PERSONAJE -->
+  <!-- =========================================================================
+       MODAL DE ACCESO SEGURO (LOGIN + REGISTRO CON USUARIO Y CONTRASEÑA HASHED)
+       ========================================================================= -->
   <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-    <div class="modal-card auth-card">
-      <div class="auth-header-brand">
-        <img src="logo-muevase.webp" alt="Logo Mr. Muévase" class="auth-logo-img" />
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;gap:0.85rem;margin-bottom:0.65rem">
+        <img src="logo-muevase.webp" alt="Logo Mr. Muévase" class="topbar-logo" style="width:54px;height:54px" />
         <div>
-          <div class="auth-badge">🎮 EL JUEGO DE LA VIDA REAL • MR. MUÉVASE</div>
-          <h1 id="auth-title">¡Crea tu Héroe y Empieza tu Nueva Vida!</h1>
+          <span class="pill-tag tag-orange">🔥 COMUNIDAD MR. MUÉVASE</span>
+          <h2 id="auth-title" style="font-size:1.25rem;margin-top:0.2rem">Acceso Seguro a tu Cuenta</h2>
         </div>
       </div>
 
-      <p class="auth-subtitle">
-        Creado por <strong>Jesús Sanabria (-48 kg en 2026)</strong>. Convierte tu proceso de bajar de peso y ser feliz en un videojuego diario donde cada buen hábito te da <strong>XP, Monedas y Victorias reales</strong>.
-      </p>
-      <div class="auth-quote">
-        “Regla #1 del Juego: <strong>FELICIDAD = PROGRESO</strong>. Cada pequeño check en tus 3 Pilares recarga tu Pila de Felicidad y derrota a los monstruos de la apatía y el azúcar.”
+      <div class="security-badge-bar">
+        <span class="material-symbols-outlined" style="font-size:18px">verified_user</span>
+        <span>Contraseña protegida con PBKDF2 + SHA-256 y protección anti-bots activa</span>
       </div>
 
-      <form id="register-form" class="auth-form">
+      <div class="auth-tabs-bar" role="tablist">
+        <button type="button" class="auth-tab-btn active" id="tab-btn-register" data-authtab="register">✨ Crear Cuenta</button>
+        <button type="button" class="auth-tab-btn" id="tab-btn-login" data-authtab="login">🔐 Iniciar Sesión</button>
+      </div>
+
+      <!-- FORMULARIO DE REGISTRO SEGURO -->
+      <form id="register-form">
+        <!-- Honeypot invisible anti-bots -->
+        <div class="sr-only" aria-hidden="true">
+          <label for="reg-website-hp">No llenar este campo</label>
+          <input type="text" id="reg-website-hp" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
         <div class="form-group">
-          <label for="reg-name">Nombre de tu Héroe (Tu Nombre Completo) *</label>
-          <input type="text" id="reg-name" required placeholder="Ej. María González / Juan Pérez" />
+          <label for="reg-name">Nombre Completo *</label>
+          <input type="text" id="reg-name" required minlength="2" maxlength="80" placeholder="Ej. María González" />
         </div>
+
         <div class="form-row">
           <div class="form-group">
-            <label for="reg-email">Correo Electrónico *</label>
-            <input type="email" id="reg-email" required placeholder="tucorreo@ejemplo.com" />
+            <label for="reg-email">Correo Electrónico (Tu Usuario) *</label>
+            <input type="email" id="reg-email" required maxlength="120" placeholder="tucorreo@ejemplo.com" />
           </div>
           <div class="form-group">
             <label for="reg-phone">Teléfono / WhatsApp *</label>
-            <input type="tel" id="reg-phone" required placeholder="+52 55 1234 5678" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-profile">Elige tu Clase / Punto de Partida</label>
-            <select id="reg-profile">
-              <option value="Obesidad Grado I">🛡️ Guerrero Grado I — ¡Listo para mi cambio!</option>
-              <option value="Obesidad Grado II">⚔️ Titán Grado II — ¡Paso a paso lo lograré!</option>
-              <option value="Obesidad Grado III">👑 Leyenda Grado III — ¡Empiezo mi transformación!</option>
-              <option value="Sobrepeso y Hábitos">⚡ Explorador — Quiero recuperar mi salud y energía</option>
-              <option value="Quiero Ser Feliz">🌟 Buscador de Felicidad — ¡Quiero plenitud y comunidad!</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="reg-goal-kg">¿Cuál es tu Gran Misión (Meta de Peso / Vida)?</label>
-            <input type="text" id="reg-goal-kg" placeholder="Ej. Bajar 25 kg y correr con mis hijos" />
+            <input type="tel" id="reg-phone" required minlength="8" maxlength="20" placeholder="+52 55 1234 5678" />
           </div>
         </div>
 
-        <button type="submit" class="btn-primary btn-large">
-          🎮 ¡Presionar START y Entrar al Juego!
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-password">Contraseña Segura (mín. 8 caracteres) *</label>
+            <input type="password" id="reg-password" required minlength="8" maxlength="64" placeholder="••••••••" autocomplete="new-password" />
+          </div>
+          <div class="form-group">
+            <label for="reg-password-confirm">Confirmar Contraseña *</label>
+            <input type="password" id="reg-password-confirm" required minlength="8" maxlength="64" placeholder="••••••••" autocomplete="new-password" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="reg-profile">Tu Punto de Partida</label>
+            <select id="reg-profile">
+              <option value="Obesidad Grado I">🛡️ Guerrero Grado I — ¡Listo!</option>
+              <option value="Obesidad Grado II">⚔️ Titán Grado II — ¡Paso a paso!</option>
+              <option value="Obesidad Grado III">👑 Leyenda Grado III — ¡Empiezo hoy!</option>
+              <option value="Sobrepeso y Hábitos">⚡ Explorador — Salud y energía</option>
+              <option value="Quiero Ser Feliz">🌟 Buscador de Felicidad y Comunidad</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reg-goal-kg">Tu Gran Meta</label>
+            <input type="text" id="reg-goal-kg" maxlength="90" placeholder="Ej. Bajar 25 kg y ser feliz" />
+          </div>
+        </div>
+
+        <p id="reg-error-msg" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
+
+        <button type="submit" class="btn-primary">
+          🚀 Crear Cuenta y Entrar al Juego
+        </button>
+      </form>
+
+      <!-- FORMULARIO DE INICIO DE SESIÓN SEGURO -->
+      <form id="login-form" class="hidden">
+        <div class="form-group">
+          <label for="login-email">Correo Electrónico *</label>
+          <input type="email" id="login-email" required placeholder="tucorreo@ejemplo.com" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Contraseña *</label>
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <p id="login-error-msg" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
+        <button type="submit" class="btn-primary">
+          🔐 Entrar a Mi Tablero Mr. Muévase
         </button>
       </form>
     </div>
   </div>
 
-  <!-- BANNER INTELIGENTE DE RECORDATORIO CUANDO LA PILA ESTÁ BAJA -->
-  <div id="low-battery-banner" class="battery-alert-banner hidden">
-    <div class="battery-alert-content">
-      <span class="alert-pulse">🚨</span>
-      <div>
-        <strong id="battery-alert-title">¡Alerta de Energía! Tu Pila de Felicidad está en Rojo hoy</strong>
-        <p id="battery-alert-desc">En este juego ganas avanzando con pasos de bebé. Haz 1 combo rápido o gira la Ruleta de Misión para subir tu nivel.</p>
-      </div>
-    </div>
-    <div class="battery-alert-actions">
-      <button type="button" id="btn-quick-boost" class="btn-boost">⚡ Combo Recarga Rápida (+75 XP)</button>
-      <button type="button" id="btn-enable-reminders" class="btn-outline-sm">🔔 Activar Alertas</button>
-    </div>
-  </div>
-
-  <!-- BARRA SUPERIOR CON HUD DE VIDEOJUEGO (XP, MONEDAS, RACHA, SONIDO) -->
+  <!-- =========================================================================
+       HEADER FIJO STITCH + HUD MÓVIL
+       ========================================================================= -->
   <header class="topbar">
-    <div class="topbar-brand">
-      <img src="logo-muevase.webp" alt="Mr. Muévase Logo" class="topbar-logo" />
-      <div>
-        <div class="brand-title">Mr. Muévase <span class="brand-tag">RPG de Vida Real</span></div>
-        <div class="user-greeting" id="user-greeting-bar">Cargando jugador...</div>
-      </div>
-    </div>
+    <div class="topbar-inner">
+      <div class="topbar-row-1">
+        <div class="topbar-brand">
+          <img src="logo-muevase.webp" alt="Logo Mr. Muévase" class="topbar-logo" />
+          <div style="min-width:0">
+            <div class="brand-title">Mr. Muévase <span class="brand-tag">RPG</span></div>
+            <div class="user-greeting" id="user-greeting-bar">Cargando héroe...</div>
+          </div>
+        </div>
 
-    <nav class="main-nav" aria-label="Navegación principal">
-      <button type="button" class="nav-tab active" data-tab="dashboard">
-        <span>🎮</span> Misión de Hoy (3 Pilares)
-      </button>
-      <button type="button" class="nav-tab" data-tab="arcade">
-        <span>🏆</span> Mapa, Trofeos & Premios
-      </button>
-      <button type="button" class="nav-tab" data-tab="blog">
-        <span>🌎</span> Blog & Comunidad <span id="blog-count-badge" class="nav-badge">4</span>
-      </button>
-      <button type="button" class="nav-tab" data-tab="history">
-        <span>📊</span> Inventario Semanal
-      </button>
-    </nav>
+        <!-- Navegación en Escritorio -->
+        <nav class="desktop-nav" aria-label="Navegación escritorio">
+          <button type="button" class="desktop-nav-tab active" data-tab="dashboard">🎮 Misión</button>
+          <button type="button" class="desktop-nav-tab" data-tab="events">🗓️ Eventos Wellness</button>
+          <button type="button" class="desktop-nav-tab" data-tab="coach">🤖 Agente Coach</button>
+          <button type="button" class="desktop-nav-tab" data-tab="arcade">🏆 Mundos & Premios</button>
+          <button type="button" class="desktop-nav-tab" data-tab="blog">🌎 Comunidad</button>
+        </nav>
 
-    <div class="topbar-actions">
-      <div class="hud-stat-pill xp-pill" title="Puntos de Experiencia acumulados">
-        ⭐ <strong id="hud-xp-value">0</strong> XP
+        <div class="topbar-right-controls">
+          <button type="button" id="btn-toggle-sound" class="btn-icon-circle" title="Sonido arcade" aria-label="Sonido">
+            <span class="material-symbols-outlined" id="sound-icon-glyph">volume_up</span>
+          </button>
+          <button type="button" id="btn-open-admin-gate" class="btn-admin-chip" title="Acceso Privado Admin CRM">
+            🔐 Admin
+          </button>
+          <button type="button" id="btn-edit-profile" class="btn-icon-circle" title="Mi Cuenta / Cerrar Sesión" aria-label="Perfil">
+            <span class="material-symbols-outlined">person</span>
+          </button>
+        </div>
       </div>
-      <div class="hud-stat-pill coins-pill" title="Monedas Muévase ganadas con tus hábitos">
-        🪙 <strong id="hud-coins-value">50</strong>
+
+      <!-- Barra HUD de Estadísticas (Exacta al diseño Stitch) -->
+      <div class="hud-strip-row">
+        <div class="hud-pill-group">
+          <div class="hud-stat-pill">
+            <span class="hud-lvl-badge" id="hud-lvl-short">Nvl 1</span>
+            <span class="xp-text"><strong id="hud-xp-value">50</strong> XP</span>
+          </div>
+          <div class="hud-stat-pill">
+            <span>🪙</span>
+            <span class="coins-text" id="hud-coins-value">50</span>
+          </div>
+          <div class="hud-stat-pill">
+            <span>🔥</span>
+            <span class="streak-text"><span id="streak-count">1</span>d</span>
+          </div>
+          <div class="hud-stat-pill">
+            <span class="battery-hud-text">⚡ <span id="hud-battery-pct">0%</span></span>
+          </div>
+        </div>
       </div>
-      <div class="streak-pill" title="Racha de días seguidos jugando">
-        🔥 <span id="streak-count">1</span>d
-      </div>
-      <button type="button" id="btn-toggle-sound" class="btn-icon" title="Activar/Desactivar sonidos de videojuego">
-        🔊 Sonido
-      </button>
-      <button type="button" id="btn-edit-profile" class="btn-icon" title="Ver o editar mi Héroe">
-        👤 Héroe
-      </button>
     </div>
   </header>
 
+  <!-- =========================================================================
+       CONTENIDO PRINCIPAL (MOBILE-FIRST STITCH + DESKTOP RESPONSIVE)
+       ========================================================================= -->
   <main class="app-container">
-    <!-- ==========================================
-         VISTA 1: TABLERO PRINCIPAL + ARENA RPG
-         ========================================== -->
+
+    <!-- ==========================================================
+         PESTAÑA 1: MISIÓN DIARIA (STITCH HEROIC QUEST + 3 PILARES)
+         ========================================================== -->
     <section id="tab-dashboard" class="tab-view active">
-
-      <!-- =================================================================
-           NUEVA BARRA INTERACTIVA DE VIDEOJUEGO: AVATAR + JEFE DEL DÍA + RULETA
-           ================================================================= -->
-      <section class="rpg-arena-banner card">
-        <div class="rpg-arena-grid">
-          <!-- 1. TU AVATAR EVOLUCIONABLE -->
-          <div class="rpg-hero-box">
-            <div class="avatar-stage" id="hero-avatar-stage">
-              <div class="avatar-aura" id="hero-avatar-aura"></div>
-              <div class="avatar-emoji" id="hero-avatar-emoji">🚶‍♂️</div>
-              <span class="avatar-level-chip" id="hero-level-chip">NIVEL 1</span>
-            </div>
-            <div class="hero-stats-info">
-              <div class="hero-rank-title" id="user-level-badge">🌱 Aprendiz en Movimiento</div>
-              <p class="hero-status-msg" id="hero-status-msg">¡Marca checks abajo para evolucionar tu Avatar hoy!</p>
-              <div class="xp-progress-bar-wrap">
-                <div class="xp-progress-bar-fill" id="xp-bar-fill" style="width: 20%"></div>
-              </div>
-              <div class="xp-progress-labels">
-                <span id="xp-current-level-text">Progreso de Nivel</span>
-                <span id="xp-next-level-text">Siguiente rango: 300 XP</span>
-              </div>
-            </div>
+      <!-- 1. Alerta de Energía (Pila en Rojo) -->
+      <div id="low-battery-banner" class="battery-alert-banner hidden">
+        <div class="battery-alert-content">
+          <div class="alert-icon-box">
+            <span class="material-symbols-outlined">crisis_alert</span>
           </div>
-
-          <!-- 2. BATALLA CONTRA EL JEFE FINAL DEL DÍA (BOSS BATTLE) -->
-          <div class="rpg-boss-box" id="rpg-boss-box">
-            <div class="boss-header-row">
-              <span class="boss-tag">⚔️ BATALLA DIARIA EN VIVO</span>
-              <button type="button" id="btn-change-boss" class="btn-ghost-xs" title="Cambiar enemigo del día">🔄 Cambiar Jefe</button>
-            </div>
-            <div class="boss-Main-row">
-              <div class="boss-avatar-wrap" id="boss-avatar-wrap">
-                <span id="boss-emoji">👹</span>
-              </div>
-              <div class="boss-info">
-                <h3 id="boss-name-title">El Monstruo del Azúcar y la Excusa</h3>
-                <p id="boss-taunt-text">“¡Cada vez que haces un hábito de Fisiología, Enfoque o Lenguaje me quitas vida!”</p>
-                <div class="boss-hp-bar-outer">
-                  <div class="boss-hp-bar-inner" id="boss-hp-fill" style="width: 100%"></div>
-                  <span class="boss-hp-text" id="boss-hp-label">HP del Jefe: 100%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. MINI-JUEGO: RULETA DE MISIÓN RELÁMPAGO DE 60 SEGUNDOS -->
-          <div class="rpg-quest-roulette-box">
-            <div class="roulette-top">
-              <span class="pill-tag tag-turquoise">🎲 MINI-JUEGO EN VIVO</span>
-              <span class="reward-tag">+50 XP • +20 🪙</span>
-            </div>
-            <h3>Misión Relámpago (60 seg)</h3>
-            <div id="roulette-quest-display" class="roulette-quest-display">
-              ¿Necesitas dopamina y energía ya? ¡Gira el dado para recibir un reto físico o mental de 60 segundos!
-            </div>
-            <div class="roulette-actions">
-              <button type="button" id="btn-spin-quest" class="btn-roulette-spin">
-                🎲 Girar Dado de Misión
-              </button>
-              <button type="button" id="btn-complete-quest" class="btn-roulette-claim hidden">
-                🏆 ¡Cumplida! Reclamar +50 XP (<span id="quest-timer-sec">60s</span>)
-              </button>
-            </div>
+          <div>
+            <strong>¡Alerta de Energía! Pila en Rojo</strong>
+            <p>En este juego ganas avanzando con <strong style="color:var(--gold-bright)">pasos de bebé</strong>. Completa 1 misión o usa tu combo rápido.</p>
           </div>
         </div>
-      </section>
+        <div class="battery-alert-actions">
+          <button type="button" id="btn-quick-boost" class="btn-primary" style="padding:0.55rem">
+            <span class="material-symbols-outlined" style="font-size:18px">bolt</span> Recarga (+75 XP)
+          </button>
+          <button type="button" id="btn-enable-reminders" class="btn-cyan" style="padding:0.55rem">
+            <span class="material-symbols-outlined" style="font-size:18px">notifications_active</span> Alertas
+          </button>
+        </div>
+      </div>
 
-      <!-- PARTE SUPERIOR DEL BOCETO: ESPEJO DEL FUTURO (IZQ) + FELICIDAD=PROGRESO (CENTRO) + PILA R-R-R-A-A-A-V-V-V (DER) -->
+      <!-- 2. Arena RPG: Avatar + Batalla Jefe + Misión Relámpago -->
+      <div class="rpg-arena-grid">
+        <!-- Avatar Evolucionable -->
+        <article class="card rpg-hero-box">
+          <div class="avatar-stage" id="hero-avatar-stage">
+            <div class="avatar-emoji" id="hero-avatar-emoji">🚶‍♂️</div>
+            <span class="avatar-level-chip" id="hero-level-chip">LVL 1</span>
+          </div>
+          <div class="hero-stats-info">
+            <div class="hero-rank-title" id="user-level-badge">Aprendiz en Movimiento</div>
+            <p class="hero-status-msg" id="hero-status-msg">¡Marca checks abajo para evolucionar hoy!</p>
+            <div class="xp-progress-bar-wrap">
+              <div class="xp-progress-bar-fill" id="xp-bar-fill" style="width: 16%"></div>
+            </div>
+            <div class="xp-progress-labels">
+              <span id="xp-current-level-text">50 / 300 XP</span>
+              <span id="xp-next-level-text" style="color:var(--gold-bright)">Siguiente: Nivel 2</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Batalla contra el Jefe del Día -->
+        <article class="card rpg-boss-box" id="rpg-boss-box">
+          <div class="boss-header-row">
+            <span class="boss-tag">⚔️ BATALLA DIARIA EN VIVO</span>
+            <button type="button" id="btn-change-boss" class="btn-ghost-xs">🔄 Cambiar Jefe</button>
+          </div>
+          <div class="boss-Main-row">
+            <div class="boss-avatar-wrap">
+              <span id="boss-emoji">👹</span>
+            </div>
+            <div class="boss-info">
+              <h3 id="boss-name-title">El Monstruo del Azúcar y la Excusa</h3>
+              <p id="boss-taunt-text">“¡Cada check en tus 3 Pilares me quita vida!”</p>
+            </div>
+          </div>
+          <div class="boss-hp-wrap">
+            <div class="boss-hp-meta">
+              <span>⚔️ HP del Jefe</span>
+              <span id="boss-hp-label">100%</span>
+            </div>
+            <div class="boss-hp-bar-outer">
+              <div class="boss-hp-bar-inner" id="boss-hp-fill" style="width: 100%"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Mini-Juego: Misión Relámpago (60s) -->
+        <article class="card rpg-quest-roulette-box">
+          <div class="roulette-top">
+            <span class="pill-tag tag-turquoise">🎲 MISIÓN RELÁMPAGO (60s)</span>
+            <span class="pill-tag tag-yellow">+50 XP • +20 🪙</span>
+          </div>
+          <div id="roulette-quest-display" class="roulette-quest-display">
+            ¿Necesitas dopamina y energía ya? Gira el dado para recibir un reto de 60 segundos.
+          </div>
+          <div class="roulette-actions">
+            <button type="button" id="btn-spin-quest" class="btn-cyan">🎲 Girar Dado</button>
+            <button type="button" id="btn-complete-quest" class="btn-primary hidden">
+              🏆 ¡Cumplida! (<span id="quest-timer-sec">60s</span>)
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3. Espejo del Futuro + Pila Diaria de Felicidad (Con Switcher 3 Pilares / Paso a Paso) -->
       <div class="sketch-top-grid">
-        
-        <!-- SUPERIOR IZQUIERDA: FOTO Y ESPEJO DE VISUALIZACIÓN DEL FUTURO -->
+        <!-- Espejo del Futuro -->
         <article class="card future-mirror-card">
           <div class="card-header-row">
             <div>
-              <span class="pill-tag tag-turquoise">✨ ENFOQUE Y VISUALIZACIÓN</span>
-              <h2>Mi Foto y Espejo del Futuro</h2>
+              <span class="pill-tag tag-turquoise">✨ ENFOQUE VISUAL</span>
+              <h2>Mi Foto &amp; Espejo del Futuro</h2>
             </div>
-            <button type="button" id="btn-open-vision-ritual" class="btn-ghost-sm" title="Ritual de visualización de 30 segundos">
-              👁️ Ritual 30s (+30 XP)
-            </button>
+            <button type="button" id="btn-open-vision-ritual" class="btn-secondary-sm">👁️ Ritual 30s</button>
           </div>
-          <p class="card-helper">
-            Sube tu foto para recordar tu compromiso y construye tu <strong>Espejo del Futuro</strong>: cómo te ves, cuántos kilos dejaste atrás y cómo te sientes siendo delgado y feliz.
-          </p>
 
           <div class="mirror-Comparison-grid">
-            <div class="photo-box current-photo-box">
-              <div class="photo-label">📸 MI FOTO COMPROMISO</div>
+            <div class="photo-box">
+              <span class="photo-label">📸 Mi Foto Compromiso</span>
               <div id="current-photo-preview" class="photo-frame">
                 <div class="photo-placeholder">
-                  <span class="placeholder-icon">📷</span>
-                  <span>Sube tu foto favorita</span>
+                  <span class="material-symbols-outlined" style="font-size:28px;color:var(--primary)">add_a_photo</span>
+                  <span>Sube tu foto</span>
                 </div>
               </div>
-              <label for="input-photo-upload" class="btn-upload">
-                📤 Subir / Cambiar Foto
-              </label>
-              <input type="file" id="input-photo-upload" accept="image/*" class="sr-only" />
-            </div>
-
-            <div class="mirror-arrow">
-              <span>➔</span>
-              <small>META</small>
+              <label for="input-photo-upload" class="btn-upload">📤 Subir / Cambiar</label>
+              <input type="file" id="input-photo-upload" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
             </div>
 
             <div class="photo-box future-photo-box">
-              <div class="photo-label future-label">🌟 ESPEJO DE MI YO DEL FUTURO</div>
-              <div class="future-vision-board" id="future-vision-board">
-                <div class="vision-target-weight" id="vision-card-weight-badge">🎯 Meta: -25 kg • Delgado y Feliz</div>
+              <span class="photo-label future-label">🌟 Espejo del Futuro</span>
+              <div class="future-vision-board">
+                <div class="vision-target-weight" id="vision-card-weight-badge">🎯 Meta: -25 kg • Delgado</div>
                 <p class="vision-card-quote" id="vision-card-quote-text">
-                  “Me veo frente al espejo con mi ropa favorita, ligero, lleno de energía, con pecho orgulloso y una sonrisa de victoria.”
+                  “Frente al espejo con mi ropa favorita, ágil y con sonrisa de victoria.”
                 </p>
                 <div class="vision-tags-mini" id="vision-card-tags">
-                  <span>✨ Delgado y Ligero</span>
-                  <span>😁 Sonrisa de Orgullo</span>
+                  <span>✨ Delgado</span>
+                  <span>😁 Orgullo</span>
                 </div>
               </div>
-              <button type="button" id="btn-visualize-check" class="btn-ai-magic">
-                🙌 ¡Hoy ya me visualicé logrando mi meta! (+25 XP)
-              </button>
             </div>
           </div>
 
           <div class="vision-customizer-box">
             <div class="vision-inputs-row">
               <div>
-                <label for="vision-kg-input">🎯 Mi Meta Física (Peso / Talla):</label>
-                <input type="text" id="vision-kg-input" placeholder="Ej. -30 kg / Talla M / Sin fatiga" value="Meta: -25 kg • Delgado y Feliz" />
+                <label for="vision-kg-input">🎯 Meta Física:</label>
+                <input type="text" id="vision-kg-input" value="Meta: -25 kg • Delgado y Feliz" />
               </div>
               <div>
-                <label for="future-vision-input">🌟 ¿Cómo me veo y me siento en el futuro?</label>
-                <input type="text" id="future-vision-input" placeholder="Ej. Caminando ligero, jugando con mis hijos y orgulloso..." />
+                <label for="future-vision-input">🌟 ¿Cómo me veo y me siento?</label>
+                <input type="text" id="future-vision-input" placeholder="Ej. Caminando ligero, sano y orgulloso..." />
               </div>
             </div>
-            <div class="vision-traits-selector">
-              <span>Elige tus poderes en el Espejo del Futuro:</span>
-              <div class="trait-chips-row" id="vision-trait-chips">
-                <button type="button" class="trait-chip active" data-trait="✨ Delgado y Ligero">✨ Delgado y Ligero</button>
-                <button type="button" class="trait-chip active" data-trait="😁 Sonrisa de Orgullo">😁 Sonrisa de Orgullo</button>
-                <button type="button" class="trait-chip" data-trait="⚡ Lleno de Energía">⚡ Lleno de Energía</button>
-                <button type="button" class="trait-chip" data-trait="🏃‍♂️ Ágil y Fuerte">🏃‍♂️ Ágil y Fuerte</button>
-                <button type="button" class="trait-chip" data-trait="🕊️ En Paz y Feliz">🕊️ En Paz y Feliz</button>
-              </div>
+            <div class="trait-chips-row" id="vision-trait-chips">
+              <button type="button" class="trait-chip active" data-trait="✨ Delgado y Ligero">✨ Delgado y Ligero</button>
+              <button type="button" class="trait-chip active" data-trait="😁 Sonrisa de Orgullo">😁 Sonrisa de Orgullo</button>
+              <button type="button" class="trait-chip" data-trait="⚡ Lleno de Energía">⚡ Lleno de Energía</button>
+              <button type="button" class="trait-chip" data-trait="🏃‍♂️ Ágil y Fuerte">🏃‍♂️ Ágil y Fuerte</button>
             </div>
           </div>
+
+          <button type="button" id="btn-visualize-check" class="btn-primary">
+            🙌 ¡Hoy ya me visualicé logrando mi meta! (+25 XP)
+          </button>
         </article>
 
-        <!-- CENTRO SUPERIOR: LEMA FELICIDAD = PROGRESO -->
-        <article class="card centerpiece-card">
-          <div class="centerpiece-logo-wrap">
-            <img src="logo-muevase.webp" alt="Muévase" class="centerpiece-logo" />
-          </div>
-          <div class="centerpiece-circle">
-            <span class="centerpiece-eyebrow">EL CORAZÓN DE MR. MUÉVASE</span>
-            <h2 class="centerpiece-equation">Felicidad = Progreso</h2>
-            <p class="centerpiece-sub">
-              Cada check que marcas abajo es un <strong>ataque directo contra tus viejos patrones</strong> y recarga tu Pila de Felicidad.
-            </p>
-          </div>
-
-          <div class="sketch-arrows-diagram">
-            <div class="sketch-pillar-node">
-              <strong>Fisiología</strong>
-              <span>↓</span>
-            </div>
-            <div class="sketch-pillar-node">
-              <strong>Enfoque</strong>
-              <span>↓</span>
-            </div>
-            <div class="sketch-pillar-node">
-              <strong>Lenguaje</strong>
-              <span>↓</span>
-            </div>
-          </div>
-
-          <div class="discipline-badge">
-            <span>🔥 DISCIPLINA = HÁBITOS QUE TE HACEN FELIZ 🔥</span>
-          </div>
-
-          <div class="daily-mission-counter">
-            Misiones de hoy: <strong id="total-checks-done-label">0 de 18</strong> completadas
-          </div>
-        </article>
-
-        <!-- SUPERIOR DERECHA: PILA DIARIA DE FELICIDAD (SEMÁFORO R-R-R-A-A-A-V-V-V) -->
+        <!-- Pila Diaria de Felicidad + Interruptor 3 Pilares vs Cronológico -->
         <article class="card happiness-battery-card">
           <div class="card-header-row">
             <div>
               <span id="battery-status-pill" class="pill-tag tag-red">🔴 ¡PON CUIDADO!</span>
-              <h2>Pila Diaria de Felicidad</h2>
+              <h2>Felicidad = Progreso</h2>
             </div>
             <div class="battery-percent-big" id="battery-percent-text">0%</div>
           </div>
+          <p class="card-helper">
+            Misiones de hoy: <strong id="total-checks-done-label" style="color:var(--cyan-light)">0 de 18</strong> completadas.
+          </p>
 
-          <div class="battery-wrapper" aria-label="Pila diaria de felicidad">
+          <!-- Batería 9 Celdas R-R-R-A-A-A-V-V-V -->
+          <div class="battery-wrapper">
             <div class="battery-body" id="battery-cells-container">
-              <div class="battery-cell cell-r" data-index="1"><span>R</span></div>
-              <div class="battery-cell cell-r" data-index="2"><span>R</span></div>
-              <div class="battery-cell cell-r" data-index="3"><span>R</span></div>
-              <div class="battery-cell cell-a" data-index="4"><span>A</span></div>
-              <div class="battery-cell cell-a" data-index="5"><span>A</span></div>
-              <div class="battery-cell cell-a" data-index="6"><span>A</span></div>
-              <div class="battery-cell cell-v" data-index="7"><span>V</span></div>
-              <div class="battery-cell cell-v" data-index="8"><span>V</span></div>
-              <div class="battery-cell cell-v" data-index="9"><span>V</span></div>
+              <div class="battery-cell cell-r" data-index="1">R</div>
+              <div class="battery-cell cell-r" data-index="2">R</div>
+              <div class="battery-cell cell-r" data-index="3">R</div>
+              <div class="battery-cell cell-a" data-index="4">A</div>
+              <div class="battery-cell cell-a" data-index="5">A</div>
+              <div class="battery-cell cell-a" data-index="6">A</div>
+              <div class="battery-cell cell-v" data-index="7">V</div>
+              <div class="battery-cell cell-v" data-index="8">V</div>
+              <div class="battery-cell cell-v" data-index="9">V</div>
             </div>
             <div class="battery-cap"></div>
           </div>
 
-          <div class="semaforo-legend">
-            <span class="leg-item"><i class="dot dot-red"></i> Rojo: ¡Pon cuidado!</span>
-            <span class="leg-item"><i class="dot dot-yellow"></i> Amarillo: A la mitad</span>
-            <span class="leg-item"><i class="dot dot-green"></i> Verde: ¡Muy llena!</span>
-          </div>
-
-          <div class="battery-breakdown">
-            <div class="breakdown-row">
+          <div class="pillars-mini-grid">
+            <div class="pillar-mini-stat">
               <span>💪 Fisiología</span>
-              <div class="mini-bar"><div id="bar-fisiologia" class="mini-fill" style="width: 0%"></div></div>
-              <strong id="score-fisiologia">0/5</strong>
+              <strong id="score-fisiologia" style="color:var(--pillar-fis)">0/5</strong>
             </div>
-            <div class="breakdown-row">
+            <div class="pillar-mini-stat">
               <span>🎯 Enfoque</span>
-              <div class="mini-bar"><div id="bar-enfoque" class="mini-fill" style="width: 0%"></div></div>
-              <strong id="score-enfoque">0/6</strong>
+              <strong id="score-enfoque" style="color:var(--pillar-enf)">0/6</strong>
             </div>
-            <div class="breakdown-row">
+            <div class="pillar-mini-stat">
               <span>💬 Lenguaje</span>
-              <div class="mini-bar"><div id="bar-lenguaje" class="mini-fill" style="width: 0%"></div></div>
-              <strong id="score-lenguaje">0/7</strong>
+              <strong id="score-lenguaje" style="color:var(--pillar-len)">0/7</strong>
             </div>
           </div>
 
-          <div class="reminder-config-box">
-            <label class="reminder-toggle-label">
-              <input type="checkbox" id="toggle-battery-reminder" checked />
-              <span>Avisarme si mi Pila baja</span>
-            </label>
-            <select id="reminder-time-select" aria-label="Frecuencia de recordatorio">
-              <option value="midday">Medio día y tarde</option>
-              <option value="2h">Cada 2 horas</option>
-              <option value="night">Antes de dormir</option>
-            </select>
+          <!-- Interruptor de Modo (3 Pilares vs Paso a Paso Cronológico) -->
+          <div class="mode-toggle-pills" role="group" aria-label="Modo de visualización">
+            <button type="button" class="mode-switch-btn active" data-viewmode="pillars">🏛️ Vista 3 Pilares</button>
+            <button type="button" class="mode-switch-btn" data-viewmode="schedule">⏰ Paso a Paso</button>
           </div>
         </article>
       </div>
 
-      <!-- ====================================================
-           INTERRUPTOR DE MODO: 3 PILARES vs RUTINA POR HORARIOS
-           ==================================================== -->
-      <div class="view-mode-switcher-bar card" style="margin-bottom: 1.25rem; padding: 0.9rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem;">
-        <div>
-          <strong style="font-size: 1rem; display: block;">🧭 ¿Cómo quieres jugar tu día hoy?</strong>
-          <small style="opacity: 0.8;">Alterna entre la vista por 3 Pilares o el paso a paso cronológico de la mañana a la noche.</small>
-        </div>
-        <div class="mode-toggle-pills" role="group" aria-label="Modo de visualización de misiones" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <button type="button" class="mode-switch-btn active" data-viewmode="pillars">
-            🏛️ Vista por 3 Pilares
-          </button>
-          <button type="button" class="mode-switch-btn" data-viewmode="schedule">
-            ⏰ Paso a Paso del Día (Mañana / Día / Tarde / Noche)
-          </button>
-        </div>
-      </div>
-
-      <!-- ====================================================
-           NUEVA VISTA CRONOLÓGICA: EL DÍA PERFECTO EN 4 BLOQUES
-           ==================================================== -->
+      <!-- ==========================================================
+           VISTA CRONOLÓGICA: PASO A PASO DEL DÍA (4 BLOQUES)
+           ========================================================== -->
       <div id="schedule-four-blocks" class="schedule-four-grid hidden">
-
-        <!-- BLOQUE 1: MAÑANA / AL DESPERTAR -->
         <section class="card schedule-card schedule-morning">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">BLOQUE 1 • PRIMEROS 10 MIN</span>
+              <span class="pillar-number">BLOQUE 1 • MAÑANA</span>
               <span class="pillar-progress-pill" id="sched-prog-morning">0/5 listos</span>
             </div>
             <h2 class="pillar-title">🌅 Al Despertar</h2>
-            <p class="pillar-subtitle">Enciende tu Avatar y cambia tu química cerebral antes de ver el celular.</p>
+            <p class="pillar-subtitle">Enciende tu Avatar y cambia tu química cerebral.</p>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-habit7-check" data-target-h="1" />
-              <span class="check-text"><strong>1. Presentación de Identidad (Hábito #1):</strong> Mirarte al espejo y decir: <em>"Soy [Nombre] y empiezo mi nueva vida"</em>.</span>
+              <span class="check-text"><strong>1. Presentación de Identidad (Hábito #1):</strong> "Soy [Nombre] y empiezo mi nueva vida".</span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="fis_postura" />
-              <span class="check-text"><strong>2. Posición de Poder (2 min):</strong> Pecho orgulloso, hombros atrás y mirada arriba <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>2. Posición de Poder (2 min):</strong> Pecho orgulloso y hombros atrás <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_gratitud" />
-              <span class="check-text"><strong>3. Manifestación y Gratitud Matutina:</strong> Declarar tu intención del día al despertar y agradecer de corazón <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>3. Gratitud Matutina:</strong> Agradecer de corazón al despertar <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_foto_paciencia" />
-              <span class="check-text"><strong>4. Espejo del Futuro + Paciencia (30s):</strong> Observar tu foto compromiso y visualizar tu meta sin prisa <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>4. Espejo del Futuro + Paciencia (30s)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_impulso" />
-              <span class="check-text"><strong>5. Definir tu Mínimo No Negociable (Impulso):</strong> Elegir tu paso de bebé de hoy y su hora exacta <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>5. Definir tu Mínimo No Negociable (Impulso)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
         </section>
 
-        <!-- BLOQUE 2: DURANTE EL DÍA -->
         <section class="card schedule-card schedule-day">
           <div class="pillar-header">
             <div class="pillar-top-meta">
@@ -464,980 +441,837 @@
               <span class="pillar-progress-pill" id="sched-prog-day">0/4 listos</span>
             </div>
             <h2 class="pillar-title">☀️ Durante el Día</h2>
-            <p class="pillar-subtitle">Derrota al Monstruo del Azúcar con las 2 Reglas de Oro y suma movimiento natural.</p>
+            <p class="pillar-subtitle">Cero azúcar, cero ultraprocesados y pasos NEAT.</p>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_alimentos" />
-              <span class="check-text"><strong>6. Las 2 Reglas de Oro de Alimentación:</strong> CERO azúcar y CERO ultraprocesados hoy <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>6. Las 2 Reglas de Oro:</strong> CERO azúcar y CERO ultraprocesados <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="fis_neat" />
-              <span class="check-text"><strong>7. NEAT Diario (Escaleras + Pasos):</strong> Subir escaleras y avanzar hacia tu escalón (3K / 5K / 10K) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>7. NEAT Diario:</strong> Escaleras y pasos (3K / 5K / 10K) <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_meditar" />
-              <span class="check-text"><strong>8. Pausa de Meditación (1 min):</strong> Hacer 5 ciclos de respiración consciente (4s-4s-4s) para calmar ansiedad <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>8. Meditación (1 min):</strong> Respiración 4s-4s-4s <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_objetivos" />
-              <span class="check-text"><strong>9. Actualizar Objetivos Desbloqueables:</strong> Revisar tu avance semanal y mantener actitud positiva <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>9. Actualizar Objetivos Desbloqueables</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
         </section>
 
-        <!-- BLOQUE 3: TARDE Y COMUNIDAD -->
         <section class="card schedule-card schedule-afternoon">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">BLOQUE 3 • ENERGÍA Y TRIBU</span>
+              <span class="pillar-number">BLOQUE 3 • TARDE</span>
               <span class="pillar-progress-pill" id="sched-prog-afternoon">0/5 listos</span>
             </div>
-            <h2 class="pillar-title">⚡ Tarde & Comunidad</h2>
-            <p class="pillar-subtitle">Activa tu cuerpo, conecta con la tribu y suelta cargas emocionales.</p>
+            <h2 class="pillar-title">⚡ Tarde &amp; Tribu</h2>
+            <p class="pillar-subtitle">Activa tu cuerpo y conecta con la comunidad.</p>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="fis_rutina_yt" />
-              <span class="check-text"><strong>10. Live Diario TikTok / YouTube Mr. Muévase:</strong> Entrenar en comunidad o seguir tu rutina del canal <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>10. Live TikTok / YouTube Mr. Muévase</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="fis_movimiento" />
-              <span class="check-text"><strong>11. Movimiento que Disfruto:</strong> Caminar, bailar, nadar o cualquier actividad que te dé alegría <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>11. Movimiento que Disfruto</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="fis_extra" />
-              <span class="check-text"><strong>12. Extra que me hace sentir bien:</strong> Tomar el sol, estirarte o bailar tu canción favorita <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>12. Extra que me hace sentir bien</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_habitos_felicidad" />
-              <span class="check-text"><strong>13. Hábito de Felicidad + Amor Propio:</strong> Dar un abrazo de 20s, decir "Te amo" o hablarte con cariño <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>13. Hábito de Felicidad (Abrazo / Te amo)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_terminacion" />
-              <span class="check-text"><strong>14. Cerrar un Pendiente (Terminación):</strong> Perdonar, hacer esa llamada pendiente o cerrar un asunto para avanzar ligero <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>14. Cerrar un Pendiente (Terminación)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
         </section>
 
-        <!-- BLOQUE 4: NOCHE / ANTES DE DORMIR -->
         <section class="card schedule-card schedule-night">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">BLOQUE 4 • CIERRE DE PARTIDA</span>
+              <span class="pillar-number">BLOQUE 4 • NOCHE</span>
               <span class="pillar-progress-pill" id="sched-prog-night">0/5 listos</span>
             </div>
             <h2 class="pillar-title">🌙 Antes de Dormir</h2>
-            <p class="pillar-subtitle">Cierra el día en victoria, recarga tu Pila y prepara un descanso reparador.</p>
+            <p class="pillar-subtitle">Cierra el día en victoria y prepara tu descanso.</p>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_reflexion" />
-              <span class="check-text"><strong>15. Hoja Final del Día (Anti To-Do List):</strong> Escribir lo que SÍ hiciste bien hoy y 1 nota para mejorar <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>15. Hoja Final del Día (Reflexión)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="enf_celebracion" />
-              <span class="check-text"><strong>16. Celebración de Victoria 🌟:</strong> Sorprenderte haciendo algo bien hoy y celebrarlo <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>16. Celebración de Victoria 🌟</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_amor" />
-              <span class="check-text"><strong>17. Vivir desde el Amor e Integridad:</strong> Reconocer cómo cumpliste tu palabra contigo mismo hoy <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>17. Vivir desde el Amor e Integridad</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_manifestar" />
-              <span class="check-text"><strong>18. Manifestación Nocturna:</strong> Agradecer al Universo antes de acostarte y visualizar tu mañana <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>18. Manifestación Nocturna</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
-
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_sueno" />
-              <span class="check-text"><strong>19. Registrar Sueño y Descanso:</strong> Asegurar 7 a 8 horas de descanso reparador para perder peso <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>19. Registrar Sueño Reparador (7-8h)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
         </section>
-
       </div>
 
-      <!-- SELECTOR DE VISTA EN MÓVIL PARA LOS 3 PILARES -->
-      <div class="mobile-pillars-switcher">
-        <button type="button" class="pillar-switch-btn active" data-pillar="all">Ver 3 Pilares</button>
-        <button type="button" class="pillar-switch-btn" data-pillar="fisiologia">1. Fisiología</button>
-        <button type="button" class="pillar-switch-btn" data-pillar="enfoque">2. Enfoque</button>
-        <button type="button" class="pillar-switch-btn" data-pillar="lenguaje">3. Lenguaje</button>
-      </div>
-
-      <!-- ====================================================
-           PARTE INFERIOR DEL BOCETO: LOS 3 GRANDES PILARES
-           ==================================================== -->
+      <!-- ==========================================================
+           VISTA POR LOS 3 GRANDES PILARES
+           ========================================================== -->
       <div class="pillars-three-columns">
-
-        <!-- ==================================================
-             PILAR 1: FISIOLOGÍA
-             ================================================== -->
+        <!-- PILAR 1: FISIOLOGÍA -->
         <section class="card pillar-card pillar-fisiologia" id="pillar-fisiologia">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">PILAR 1 • +25 XP POR MISIÓN</span>
+              <span class="pillar-number">PILAR 1 • +25 XP C/U</span>
               <span class="pillar-progress-pill" id="pill-prog-fis">0/5 listos</span>
             </div>
-            <h2 class="pillar-title">💪 FISIOLOGÍA</h2>
-            <p class="pillar-subtitle">
-              Rompe el patrón de cabeza baja y hombros caídos. ¡Cambia tu postura: pecho orgulloso, posiciones de poder y movimiento diario!
-            </p>
+            <h2 class="pillar-title">💪 Fisiología</h2>
+            <p class="pillar-subtitle">Pecho orgulloso, posiciones de poder y movimiento constante.</p>
           </div>
 
-          <!-- 1.1 Posición de Poder -->
           <div class="pillar-block">
-            <div class="block-title-row">
-              <label class="check-item-label">
-                <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_postura" />
-                <span class="check-text"><strong>Posición de Poder</strong> (Pecho orgulloso, hombros atrás, mirada arriba) <em class="xp-tag">+25 XP</em></span>
-              </label>
-            </div>
-            <div class="power-pose-widget">
-              <p class="widget-note">2 minutos en posición de poder cambian tu química cerebral y te llenan de seguridad.</p>
-              <button type="button" id="btn-power-pose-timer" class="btn-secondary-sm">
-                🦸‍♂️ Iniciar 2 Min de Posición de Poder (<span id="power-pose-time">02:00</span>)
-              </button>
-            </div>
+            <label class="check-item-label">
+              <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_postura" />
+              <span class="check-text"><strong>Posición de Poder (2 min)</strong> <em class="xp-tag">+25 XP</em></span>
+            </label>
+            <p class="widget-note">Pecho arriba, hombros atrás y mirada al frente.</p>
+            <button type="button" id="btn-power-pose-timer" class="btn-secondary-sm">
+              🦸‍♂️ Iniciar 2 Min (<span id="power-pose-time">02:00</span>)
+            </button>
           </div>
 
-          <!-- 1.2 Rutinas YouTube y Movimiento -->
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_rutina_yt" />
-              <span class="check-text"><strong>Rutinas YouTube / En Vivo Diario TikTok</strong> (Comunidad Mr. Muévase) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>Rutinas YouTube / Live TikTok</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <p class="widget-note">¿No sabes qué hacer hoy? Entra al canal o únete al Live diario para movernos juntos:</p>
             <div class="channel-links-row">
-              <a href="https://www.youtube.com/@Mr_Mu%C3%A9vase" target="_blank" rel="noopener noreferrer" class="channel-btn yt-btn">
-                ▶️ YouTube @Mr_Muévase
-              </a>
-              <a href="https://www.tiktok.com/@mr_muevase?_t=ZS-900v4MIYkdO&_r=1" target="_blank" rel="noopener noreferrer" class="channel-btn tt-btn">
-                📱 TikTok Live @mr_muevase
-              </a>
+              <a href="https://www.youtube.com/@Mr_Mu%C3%A9vase" target="_blank" rel="noopener noreferrer" class="channel-btn yt-btn">▶️ YouTube</a>
+              <a href="https://www.tiktok.com/@mr_muevase?_t=ZS-900v4MIYkdO&_r=1" target="_blank" rel="noopener noreferrer" class="channel-btn tt-btn">📱 TikTok Live</a>
             </div>
           </div>
 
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_movimiento" />
-              <span class="check-text"><strong>Movimiento que disfruto</strong> (¡El ejercicio que te guste!) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>Movimiento que disfruto</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <input type="text" id="input-fis-ejercicio" class="input-compact" placeholder="¿Qué movimiento hiciste hoy? (Ej. Caminata, baile, rutina adaptada, nadar)" />
+            <input type="text" id="input-fis-ejercicio" class="input-compact" placeholder="Ej. Caminar, bailar, nadar..." />
           </div>
 
-          <!-- 1.3 NEAT: Escaleras, Pasos (3K, 5K, 10K) -->
-          <div class="pillar-block neat-block">
-            <div class="neat-header">
-              <label class="check-item-label">
-                <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_neat" />
-                <span class="check-text"><strong>NEAT Diario</strong> (Subir escaleras + Meta de Pasos) <em class="xp-tag">+25 XP</em></span>
-              </label>
-            </div>
-
+          <div class="pillar-block">
+            <label class="check-item-label">
+              <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_neat" />
+              <span class="check-text"><strong>NEAT Diario (Pasos y Escaleras)</strong> <em class="xp-tag">+25 XP</em></span>
+            </label>
             <div class="steps-configurator">
               <div class="steps-goal-row">
-                <span>Mi escalón de pasos actual:</span>
-                <div class="step-goal-pills" role="group" aria-label="Meta de pasos diarios">
+                <span>Meta:</span>
+                <div class="step-goal-pills">
                   <button type="button" class="step-pill active" data-goal="3000">3K</button>
                   <button type="button" class="step-pill" data-goal="5000">5K</button>
                   <button type="button" class="step-pill" data-goal="10000">10K</button>
-                  <button type="button" class="step-pill" data-goal="custom">Modificar</button>
+                  <button type="button" class="step-pill" data-goal="custom">Otra</button>
                 </div>
               </div>
-
-              <div class="steps-progress-box">
-                <div class="steps-numbers">
-                  <strong id="current-steps-label">0</strong> / <span id="goal-steps-label">3,000</span> pasos hoy
-                </div>
-                <input type="range" id="steps-slider" min="0" max="3000" step="100" value="0" />
-                <div class="steps-quick-btns">
-                  <button type="button" class="btn-chip" data-add-steps="500">+500 pasos</button>
-                  <button type="button" class="btn-chip" data-add-steps="1000">+1,000 pasos</button>
-                  <button type="button" class="btn-chip" id="btn-add-stairs">🪜 Subí escaleras (<span id="stairs-count">0</span>)</button>
-                </div>
+              <div class="steps-numbers">
+                <strong id="current-steps-label">1,500</strong> / <span id="goal-steps-label">3,000</span> pasos
+              </div>
+              <input type="range" id="steps-slider" min="0" max="3000" step="100" value="1500" />
+              <div class="steps-quick-btns">
+                <button type="button" class="btn-chip" data-add-steps="500">+500</button>
+                <button type="button" class="btn-chip" data-add-steps="1000">+1,000</button>
+                <button type="button" class="btn-chip" id="btn-add-stairs">🪜 (<span id="stairs-count">2</span>)</button>
               </div>
             </div>
           </div>
 
-          <!-- 1.4 Extra que te hace sentir bien -->
-          <div class="pillar-block extra-feelgood-block">
+          <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="fisiologia" data-id="fis_extra" />
-              <span class="check-text"><strong>⭐ Extra que me hace sentir bien hoy</strong> <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>⭐ Extra de Bienestar</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <input type="text" id="input-fis-extra" class="input-compact" placeholder="Ej. Estirarme al despertar, salir a tomar sol, bailar 1 canción..." />
+            <input type="text" id="input-fis-extra" class="input-compact" placeholder="Ej. Tomar sol 10 min, estirar..." />
           </div>
 
-          <div class="pillar-footer-check">
-            <button type="button" class="btn-pillar-master-check" data-master-pillar="fisiologia">
-              ☑️ COMPLETAR COMBO FISIOLOGÍA — Alimentar Pila
-            </button>
-          </div>
+          <button type="button" class="btn-pillar-master-check" data-master-pillar="fisiologia">
+            ☑️ COMPLETAR COMBO FISIOLOGÍA
+          </button>
         </section>
 
-        <!-- ==================================================
-             PILAR 2: ENFOQUE
-             ================================================== -->
+        <!-- PILAR 2: ENFOQUE -->
         <section class="card pillar-card pillar-enfoque" id="pillar-enfoque">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">PILAR 2 • +25 XP POR MISIÓN</span>
+              <span class="pillar-number" style="color:var(--cyan-light)">PILAR 2 • +25 XP C/U</span>
               <span class="pillar-progress-pill" id="pill-prog-enf">0/6 listos</span>
             </div>
-            <h2 class="pillar-title">🎯 ENFOQUE</h2>
-            <p class="pillar-subtitle">
-              Esta carrera es para siempre. Avanzamos con <strong>pasos de bebé</strong> y <strong>paciencia</strong> para que el cambio sea sostenible toda la vida.
-            </p>
+            <h2 class="pillar-title">🎯 Enfoque</h2>
+            <p class="pillar-subtitle">Pasos de bebé, objetivos desbloqueables, 4 llaves y 7 hábitos.</p>
           </div>
 
-          <!-- 2.1 Objetivos Desbloqueables -->
           <div class="pillar-block">
-            <div class="block-title-row">
-              <label class="check-item-label">
-                <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_objetivos" />
-                <span class="check-text"><strong>Mis Objetivos de Vida Desbloqueables</strong> (% de Avance) <em class="xp-tag">+25 XP</em></span>
-              </label>
-            </div>
-            <p class="widget-note">Actualiza tu barra de progreso. Cuando llega a 100%, ¡desbloqueas un cofre de nivel!</p>
-
-            <div class="goals-list" id="goals-list-container">
+            <label class="check-item-label">
+              <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_objetivos" />
+              <span class="check-text"><strong>Objetivos Desbloqueables</strong> <em class="xp-tag">+25 XP</em></span>
+            </label>
+            <div class="goals-list">
               <div class="goal-item">
-                <div class="goal-top">
-                  <span class="goal-badge short">🌱 Corto Plazo (Pasos de bebé — Esta semana)</span>
-                  <strong class="goal-pct-label" id="pct-label-short">40%</strong>
-                </div>
-                <input type="text" id="goal-text-short" class="input-compact" value="Caminar 3,000 pasos diarios y cero refrescos esta semana" />
+                <div class="goal-top"><span>🌱 Corto Plazo</span><strong class="goal-pct-label" id="pct-label-short">40%</strong></div>
+                <input type="text" id="goal-text-short" class="input-compact" value="Caminar 3,000 pasos diarios y cero refrescos" />
                 <input type="range" id="goal-range-short" class="goal-slider" min="0" max="100" step="5" value="40" />
               </div>
-
               <div class="goal-item">
-                <div class="goal-top">
-                  <span class="goal-badge medium">🚀 Mediano Plazo (3 a 6 meses)</span>
-                  <strong class="goal-pct-label" id="pct-label-medium">25%</strong>
-                </div>
-                <input type="text" id="goal-text-medium" class="input-compact" value="Bajar mis primeros 12 kg y dominar los 5,000 pasos sin fatiga" />
+                <div class="goal-top"><span>🚀 Mediano Plazo</span><strong class="goal-pct-label" id="pct-label-medium">25%</strong></div>
+                <input type="text" id="goal-text-medium" class="input-compact" value="Bajar mis primeros 12 kg y dominar 5K pasos" />
                 <input type="range" id="goal-range-medium" class="goal-slider" min="0" max="100" step="5" value="25" />
               </div>
-
               <div class="goal-item">
-                <div class="goal-top">
-                  <span class="goal-badge long">👑 Largo Plazo (Para siempre)</span>
-                  <strong class="goal-pct-label" id="pct-label-long">15%</strong>
-                </div>
-                <input type="text" id="goal-text-long" class="input-compact" value="Vivir en mi peso saludable como en mi Espejo del Futuro, pleno y feliz" />
+                <div class="goal-top"><span>👑 Largo Plazo</span><strong class="goal-pct-label" id="pct-label-long">15%</strong></div>
+                <input type="text" id="goal-text-long" class="input-compact" value="Vivir en mi peso ideal para siempre" />
                 <input type="range" id="goal-range-long" class="goal-slider" min="0" max="100" step="5" value="15" />
               </div>
             </div>
           </div>
 
-          <!-- 2.2 Anclaje en la Foto + Paciencia -->
-          <div class="pillar-block patience-anchor-block">
+          <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_foto_paciencia" />
-              <span class="check-text"><strong>Apoyarme de mi Espejo del Futuro + Cultivar la Paciencia</strong> <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>Espejo del Futuro + Paciencia (1% mejor hoy)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <div class="patience-reminder-pill">
-              ⏳ <em>“No subí de peso en un día y no necesito bajarlo en un día. Hoy elijo la paciencia: 1% mejor hoy es victoria total.”</em>
-            </div>
           </div>
 
-          <!-- 2.3 LAS 4 LLAVES MAESTRAS DEL ENFOQUE -->
-          <div class="pillar-block four-keys-block">
-            <h3 class="sub-heading">🔑 Las 4 Llaves Maestras del Cierre y Avance</h3>
-            <p class="widget-note">Toca cada llave para completar tu ejercicio práctico del día:</p>
-
+          <!-- Las 4 Llaves Maestras -->
+          <div class="pillar-block">
+            <strong style="font-size:0.84rem">🔑 Las 4 Llaves Maestras</strong>
             <div class="keys-tabs-header">
               <button type="button" class="key-tab-btn active" data-keytab="impulso">1. Impulso</button>
-              <button type="button" class="key-tab-btn" data-keytab="terminacion">2. Terminación</button>
+              <button type="button" class="key-tab-btn" data-keytab="terminacion">2. Término</button>
               <button type="button" class="key-tab-btn" data-keytab="reflexion">3. Reflexión</button>
-              <button type="button" class="key-tab-btn" data-keytab="celebracion">4. Celebración</button>
+              <button type="button" class="key-tab-btn" data-keytab="celebracion">4. Fiesta</button>
             </div>
 
-            <!-- LLAVE 1: IMPULSO -->
             <div class="key-panel active" id="keypanel-impulso">
-              <div class="key-panel-header">
-                <label class="check-item-label">
-                  <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_impulso" />
-                  <span class="check-text"><strong>Llave 1 — IMPULSO:</strong> Ser constante y hacerlo estable <em class="xp-tag">+25 XP</em></span>
-                </label>
-              </div>
-              <p class="key-guide-text">
-                El impulso nace de cumplirte una acción tan sencilla cada día que tu mente se acostumbra a ganar. ¿Cuál es tu <strong>Mínimo No Negociable</strong> de hoy?
-              </p>
-              <input type="text" id="input-enf-impulso-minimo" class="input-compact" placeholder="Ej. Caminar 15 minutos y tomar solo agua natural hoy." />
-              <div class="impulse-days-tracker">
-                <span>Estabilidad de tu semana:</span>
-                <div class="week-dots" id="impulse-week-dots">
-                  <button type="button" class="day-dot active" data-day="L">L</button>
-                  <button type="button" class="day-dot" data-day="M">M</button>
-                  <button type="button" class="day-dot" data-day="X">M</button>
-                  <button type="button" class="day-dot" data-day="J">J</button>
-                  <button type="button" class="day-dot" data-day="V">V</button>
-                  <button type="button" class="day-dot" data-day="S">S</button>
-                  <button type="button" class="day-dot" data-day="D">D</button>
-                </div>
+              <label class="check-item-label">
+                <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_impulso" />
+                <span class="check-text"><strong>Impulso:</strong> Mínimo No Negociable <em class="xp-tag">+25 XP</em></span>
+              </label>
+              <input type="text" id="input-enf-impulso-minimo" class="input-compact" placeholder="Ej. 15 min de caminata + agua natural" />
+              <div class="week-dots" id="impulse-week-dots">
+                <button type="button" class="day-dot active" data-day="L">L</button>
+                <button type="button" class="day-dot" data-day="M">M</button>
+                <button type="button" class="day-dot" data-day="X">M</button>
+                <button type="button" class="day-dot" data-day="J">J</button>
+                <button type="button" class="day-dot" data-day="V">V</button>
+                <button type="button" class="day-dot" data-day="S">S</button>
+                <button type="button" class="day-dot" data-day="D">D</button>
               </div>
             </div>
 
-            <!-- LLAVE 2: TERMINACIÓN -->
             <div class="key-panel hidden" id="keypanel-terminacion">
-              <div class="key-panel-header">
-                <label class="check-item-label">
-                  <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_terminacion" />
-                  <span class="check-text"><strong>Llave 2 — TERMINACIÓN:</strong> Liberarte de pendientes para avanzar ligero <em class="xp-tag">+25 XP</em></span>
-                </label>
-              </div>
-              <p class="key-guide-text">
-                Termina problemas o cosas pendientes (hablarle a ese amigo, perdonar a esa persona, liberarte) para avanzar ligero y sin ansiedad:
-              </p>
-              <select id="select-terminacion-type" class="input-compact" style="margin-bottom:0.4rem">
-                <option value="Perdonar y soltar">🕊️ Perdonar a una persona y soltar esa carga</option>
-                <option value="Hablar con un amigo/familiar">📞 Hablarle a ese amigo o familiar pendiente</option>
-                <option value="Cerrar un problema pendiente">✅ Terminar un asunto o pendiente que postergaba</option>
+              <label class="check-item-label">
+                <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_terminacion" />
+                <span class="check-text"><strong>Terminación:</strong> Soltar un pendiente <em class="xp-tag">+25 XP</em></span>
+              </label>
+              <select id="select-terminacion-type" class="input-compact">
+                <option value="Perdonar y soltar">🕊️ Perdonar y soltar</option>
+                <option value="Hablar con un amigo">📞 Hablar con un amigo</option>
+                <option value="Cerrar pendiente">✅ Cerrar pendiente</option>
               </select>
-              <input type="text" id="input-enf-terminacion" class="input-compact" placeholder="Escribe qué pendiente cierras o sueltas hoy..." />
-              <button type="button" id="btn-release-burden" class="btn-secondary-sm" style="margin-top:0.5rem;width:100%">
-                🕊️ Declarar Terminado y Avanzar Ligero (+25 XP)
-              </button>
+              <input type="text" id="input-enf-terminacion" class="input-compact" placeholder="¿Qué sueltas hoy?" />
+              <button type="button" id="btn-release-burden" class="btn-cyan" style="margin-top:0.45rem">🕊️ Declarar Terminado</button>
               <div id="released-burdens-list" class="mini-tags-list"></div>
             </div>
 
-            <!-- LLAVE 3: REFLEXIÓN -->
             <div class="key-panel hidden" id="keypanel-reflexion">
-              <div class="key-panel-header">
-                <label class="check-item-label">
-                  <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_reflexion" />
-                  <span class="check-text"><strong>Llave 3 — REFLEXIÓN (Hoja Final del Día):</strong> Tu Anti To-Do List <em class="xp-tag">+25 XP</em></span>
-                </label>
-              </div>
-              <p class="key-guide-text">
-                En lugar de un To-Do List tradicional, haz tu check al final del día para ver lo bueno que hiciste hoy y preparar tu inventario del fin de semana:
-              </p>
-              <label class="micro-label">1. ¿Qué hice hoy que me ayudó a mis objetivos?</label>
-              <textarea id="input-enf-reflexion" rows="2" class="textarea-compact" placeholder="Ej. Hoy cumplí mis pasos, comí sin azúcar y mantuve actitud positiva..."></textarea>
-              <label class="micro-label" style="margin-top:0.4rem">2. Nota para mejorar el fin de semana:</label>
-              <input type="text" id="input-enf-reflexion-learning" class="input-compact" placeholder="Ej. Preparar mis alimentos desde la noche anterior." />
+              <label class="check-item-label">
+                <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_reflexion" />
+                <span class="check-text"><strong>Reflexión (Hoja Final del Día)</strong> <em class="xp-tag">+25 XP</em></span>
+              </label>
+              <textarea id="input-enf-reflexion" rows="2" class="textarea-compact" placeholder="¿Qué SÍ hice hoy que me acercó a mis objetivos?"></textarea>
+              <input type="text" id="input-enf-reflexion-learning" class="input-compact" placeholder="Nota para mi Inventario Semanal..." />
             </div>
 
-            <!-- LLAVE 4: CELEBRACIÓN -->
             <div class="key-panel hidden" id="keypanel-celebracion">
-              <div class="key-panel-header">
-                <label class="check-item-label">
-                  <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_celebracion" />
-                  <span class="check-text"><strong>Llave 4 — CELEBRACIÓN 🌟:</strong> ¡Sorpréndete haciendo algo bien! <em class="xp-tag">+25 XP</em></span>
-                </label>
-              </div>
-              <p class="key-guide-text">
-                Sorpréndete haciendo algo bien hoy y celébralo para que tu cerebro asocie tus nuevos hábitos con placer y orgullo:
-              </p>
-              <input type="text" id="input-enf-celebracion" class="input-compact" placeholder="Ej. ¡Me sorprendí eligiendo agua natural y subiendo las escaleras con gusto!" />
-              <button type="button" id="btn-celebrate-victory" class="btn-celebrate">
-                🎉 ¡Celebrar y Guardar Mi Victoria de Hoy! (+25 XP)
-              </button>
+              <label class="check-item-label">
+                <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_celebracion" />
+                <span class="check-text"><strong>Celebración 🌟:</strong> Sorpréndete ganando <em class="xp-tag">+25 XP</em></span>
+              </label>
+              <input type="text" id="input-enf-celebracion" class="input-compact" placeholder="¿Qué victoria te aplaudes hoy?" />
+              <button type="button" id="btn-celebrate-victory" class="btn-primary" style="margin-top:0.45rem;padding:0.5rem">🎉 ¡Celebrar Victoria!</button>
               <div id="victories-wall-list" class="mini-tags-list"></div>
             </div>
           </div>
 
-          <!-- 2.4 LOS 7 HÁBITOS DEL ENFOQUE -->
-          <div class="pillar-block seven-habits-block">
-            <div class="habits-header-row">
-              <h3 class="sub-heading">🔥 Los 7 Hábitos del Enfoque</h3>
-              <span class="habits-progress-counter" id="habits7-counter">1/7 activos hoy</span>
+          <!-- Los 7 Hábitos -->
+          <div class="pillar-block">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:0.84rem">🔥 Los 7 Hábitos del Enfoque</strong>
+              <span class="pill-tag tag-purple" id="habits7-counter">1/7</span>
             </div>
-            <p class="widget-note">Toca cualquier hábito para abrir su ejercicio práctico diario:</p>
-
-            <div class="habits-accordion" id="habits-accordion">
+            <div class="habits-accordion">
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="1" checked />
-                    <strong>1. Preséntate (Soy X y empiezo una nueva vida)</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="1">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="1" checked /> <strong>1. Preséntate (Nueva vida)</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="1">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body" id="habit-body-1">
-                  <p>Preséntate ante ti mismo dejando atrás tus etiquetas pasadas:</p>
-                  <input type="text" id="habit-input-1" class="input-compact" placeholder="Soy [Tu Nombre] y estoy empezando una nueva vida." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-1"><input type="text" id="habit-input-1" class="input-compact" placeholder="Soy [Nombre] y empiezo una nueva vida." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="2" />
-                    <strong>2. Ser constante</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="2">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="2" /> <strong>2. Ser constante</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="2">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-2">
-                  <p>¿A qué hora exacta cumplirás tu paso de bebé hoy sin excusas?</p>
-                  <input type="text" id="habit-input-2" class="input-compact" placeholder="Ej. A las 7:00 AM mi Posición de Poder y a las 6:00 PM mis pasos." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-2"><input type="text" id="habit-input-2" class="input-compact" placeholder="Hora exacta de tu hábito hoy..." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="3" />
-                    <strong>3. ¡Actitud positiva (+) !</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="3">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="3" /> <strong>3. ¡Actitud positiva (+)!</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="3">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-3">
-                  <p>Transforma cualquier queja de hoy en agradecimiento y energía:</p>
-                  <input type="text" id="habit-input-3" class="input-compact" placeholder="Hoy elijo ver lo bueno y sonreír ante los retos." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-3"><input type="text" id="habit-input-3" class="input-compact" placeholder="Hoy elijo ver lo bueno..." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="4" />
-                    <strong>4. ¡Comprométete a largo plazo!</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="4">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="4" /> <strong>4. Compromiso a largo plazo</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="4">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-4">
-                  <p>Recuerda que esta carrera es para siempre, no una dieta temporal:</p>
-                  <input type="text" id="habit-input-4" class="input-compact" placeholder="Mi compromiso con mi salud es para toda la vida." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-4"><input type="text" id="habit-input-4" class="input-compact" placeholder="Esta carrera es para siempre..." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="5" />
-                    <strong>5. Cultivar un deseo ardiente respaldado por la FE</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="5">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="5" /> <strong>5. Deseo ardiente + FE</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="5">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-5">
-                  <p>¿Cuál es tu motor profundo y por qué tienes FE total en que lo lograrás?</p>
-                  <input type="text" id="habit-input-5" class="input-compact" placeholder="Mi deseo ardiente es vivir sano y feliz, y tengo Fe absoluta." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-5"><input type="text" id="habit-input-5" class="input-compact" placeholder="Mi motor y mi Fe..." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="6" />
-                    <strong>6. Estar dispuesto a pagar el precio</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="6">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="6" /> <strong>6. Pagar el precio</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="6">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-6">
-                  <p>¿Qué comodidad o tentación eliges soltar hoy con alegría por tu meta?</p>
-                  <input type="text" id="habit-input-6" class="input-compact" placeholder="Ej. Hoy pago el precio de dejar el azúcar y moverme 30 min." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-6"><input type="text" id="habit-input-6" class="input-compact" placeholder="Hoy elijo disciplina sobre excusas..." /></div>
               </div>
-
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap">
-                    <input type="checkbox" class="habit7-check" data-h="7" />
-                    <strong>7. INTEGRIDAD</strong>
-                  </label>
-                  <button type="button" class="habit-expand-btn" data-expand="7">Ejercicio ▾</button>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="7" /> <strong>7. INTEGRIDAD</strong></label>
+                  <button type="button" class="habit-expand-btn" data-expand="7">Abrir ▾</button>
                 </div>
-                <div class="habit-card-body hidden" id="habit-body-7">
-                  <p>Hacer lo correcto para tu cuerpo incluso cuando nadie te está viendo:</p>
-                  <input type="text" id="habit-input-7" class="input-compact" placeholder="Hoy cumplo la palabra que me di a mí mismo." />
-                </div>
+                <div class="habit-card-body hidden" id="habit-body-7"><input type="text" id="habit-input-7" class="input-compact" placeholder="Cumplo mi palabra cuando nadie me ve..." /></div>
               </div>
             </div>
           </div>
 
-          <div class="pillar-footer-check">
-            <button type="button" class="btn-pillar-master-check" data-master-pillar="enfoque">
-              ☑️ COMPLETAR COMBO ENFOQUE — Alimentar Pila
-            </button>
-          </div>
+          <button type="button" class="btn-pillar-master-check" data-master-pillar="enfoque">
+            ☑️ COMPLETAR COMBO ENFOQUE
+          </button>
         </section>
 
-        <!-- ==================================================
-             PILAR 3: LENGUAJE
-             ================================================== -->
+        <!-- PILAR 3: LENGUAJE -->
         <section class="card pillar-card pillar-lenguaje" id="pillar-lenguaje">
           <div class="pillar-header">
             <div class="pillar-top-meta">
-              <span class="pillar-number">PILAR 3 • +25 XP POR MISIÓN</span>
+              <span class="pillar-number" style="color:var(--energy)">PILAR 3 • +25 XP C/U</span>
               <span class="pillar-progress-pill" id="pill-prog-len">0/7 listos</span>
             </div>
-            <h2 class="pillar-title">💬 LENGUAJE</h2>
-            <p class="pillar-subtitle">
-              Empezar desde el amor a nosotros mismos: cómo nos hablamos, qué comemos, qué manifestamos y cómo descansamos.
-            </p>
+            <h2 class="pillar-title">💬 Lenguaje</h2>
+            <p class="pillar-subtitle">Amor propio, comida real, meditación, manifiesto y sueño.</p>
           </div>
 
-          <!-- 3.1 Meditar [check] -->
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_meditar" />
-              <span class="check-text"><strong>1. Meditar</strong> (Calmar la mente y conectar contigo) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>1. Meditar (4s-4s-4s)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <div class="meditation-box-interactive">
-              <div class="breathe-circle-wrap">
-                <div id="breathe-visual-circle" class="breathe-circle">
-                  <span id="breathe-seconds-num">4s</span>
-                </div>
-                <div class="breathe-info-col">
-                  <strong id="breathe-status">Inhala (4s) • Sostén (4s) • Exhala (4s)</strong>
-                  <small id="breathe-cycle-counter">5 ciclos de respiración consciente (1 min exacto)</small>
-                  <button type="button" id="btn-breathe-guide" class="btn-secondary-sm" style="margin-top:0.35rem">
-                    🧘‍♂️ Iniciar Meditación Guiada (60s)
-                  </button>
-                </div>
+            <div class="breathe-circle-wrap">
+              <div id="breathe-visual-circle" class="breathe-circle"><span id="breathe-seconds-num">4s</span></div>
+              <div style="flex:1">
+                <strong id="breathe-status" style="font-size:0.78rem;display:block">Inhala (4s) • Sostén (4s) • Exhala (4s)</strong>
+                <small id="breathe-cycle-counter" style="font-size:0.7rem;color:var(--text-muted)">5 ciclos (60s exactos)</small>
+                <button type="button" id="btn-breathe-guide" class="btn-secondary-sm" style="margin-top:0.35rem">🧘‍♂️ Iniciar Respiración</button>
               </div>
             </div>
           </div>
 
-          <!-- 3.2 Alimentos [check] -->
-          <div class="pillar-block nutrition-block">
+          <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_alimentos" />
-              <span class="check-text"><strong>2. Alimentación Sana y Sencilla</strong> (Solo 2 Reglas) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>2. Alimentación Sana y Real</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
             <div class="two-rules-grid">
-              <label class="rule-card">
-                <input type="checkbox" id="rule-no-sugar" />
-                <span>🚫🍬 <strong>NO AZÚCAR</strong> hoy</span>
-              </label>
-              <label class="rule-card">
-                <input type="checkbox" id="rule-no-ultra" />
-                <span>🚫🍟 <strong>NO ULTRAPROCESADOS</strong> hoy</span>
-              </label>
+              <label class="rule-card"><input type="checkbox" id="rule-no-sugar" /> <span>🚫 CERO Azúcar</span></label>
+              <label class="rule-card"><input type="checkbox" id="rule-no-ultra" /> <span>🚫 CERO Ultraproc.</span></label>
             </div>
-            <p class="widget-note">Comida real, sencilla y rica. ¡Al marcar ambas reglas recibes tu escudo nutricional!</p>
           </div>
 
-          <!-- 3.3 Hábitos de Felicidad [check] -->
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_habitos_felicidad" />
-              <span class="check-text"><strong>3. Hábitos de Felicidad</strong> (Recomendaciones en acción) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>3. Hábito de Felicidad</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <div class="happiness-habit-suggester">
-              <div class="suggested-habit-box" id="suggested-habit-text">
-                💡 <strong>Recomendación de hoy:</strong> Dile “Te amo” de corazón a alguien importante para ti o dale un abrazo de 20 segundos.
-              </div>
-              <button type="button" id="btn-next-happiness-habit" class="btn-chip">
-                🔄 Otra recomendación de Hábito de Felicidad
-              </button>
+            <div class="suggested-habit-box" id="suggested-habit-text">
+              💡 Dile “Te amo” a alguien importante para ti o dale un abrazo de 20 segundos.
             </div>
+            <button type="button" id="btn-next-happiness-habit" class="btn-chip" style="width:100%">🔄 Otra recomendación</button>
           </div>
 
-          <!-- 3.4 Manifestar [check] -->
-          <div class="pillar-block manifesto-block">
+          <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_manifestar" />
-              <span class="check-text"><strong>4. Manifestar</strong> (Al levantarte y al acostarte, habla con el Universo) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>4. Manifestar (Mañana y Noche)</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <p class="widget-note">¿Qué quieres manifestar y atraer para tu vida hoy? Elige el área o combínalas:</p>
-
             <div class="manifest-topics-pills" id="manifest-topics-pills">
-              <button type="button" class="m-topic-btn active" data-mtopic="poder">⚡ Poder Total</button>
-              <button type="button" class="m-topic-btn" data-mtopic="salud">💪 Salud y Cuerpo</button>
-              <button type="button" class="m-topic-btn" data-mtopic="dinero">💰 Dinero y Abundancia</button>
-              <button type="button" class="m-topic-btn" data-mtopic="pareja">❤️ Pareja y Amor</button>
-              <button type="button" class="m-topic-btn" data-mtopic="exito">🚀 Trabajo y Éxito</button>
+              <button type="button" class="m-topic-btn active" data-mtopic="poder">⚡ Poder</button>
+              <button type="button" class="m-topic-btn" data-mtopic="salud">💪 Salud</button>
+              <button type="button" class="m-topic-btn" data-mtopic="dinero">💰 Dinero</button>
+              <button type="button" class="m-topic-btn" data-mtopic="pareja">❤️ Pareja</button>
+              <button type="button" class="m-topic-btn" data-mtopic="exito">🚀 Éxito</button>
             </div>
-
             <div class="manifesto-quote-box" id="manifesto-dynamic-quote">
-              “¡Hoy será un día increíble! ¡Siempre me va bien! ¡Soy poderoso, atraigo salud, abundancia y amor a mi vida!”
+              “¡Hoy será un día increíble! ¡Siempre me va bien! ¡Soy poderoso!”
             </div>
-
-            <input type="text" id="input-len-manifiesto-custom" class="input-compact" placeholder="Escribe aquí lo que hoy le pides y agradeces al Universo (Salud, dinero, pareja, metas)..." />
-
+            <input type="text" id="input-len-manifiesto-custom" class="input-compact" placeholder="Tu intención personal para hoy..." />
             <div class="two-rules-grid">
-              <label class="rule-card">
-                <input type="checkbox" id="manifest-morning" />
-                <span>☀️ Lo declaré al levantarme</span>
-              </label>
-              <label class="rule-card">
-                <input type="checkbox" id="manifest-night" />
-                <span>🌙 Lo declaré al acostarme</span>
-              </label>
+              <label class="rule-card"><input type="checkbox" id="manifest-morning" /> <span>☀️ Mañana</span></label>
+              <label class="rule-card"><input type="checkbox" id="manifest-night" /> <span>🌙 Noche</span></label>
             </div>
           </div>
 
-          <!-- 3.5 Gratitud [check] -->
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_gratitud" />
-              <span class="check-text"><strong>5. Vivir siempre desde la Gratitud</strong> <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>5. Gratitud</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <input type="text" id="input-len-gratitud" class="input-compact" placeholder="Hoy doy gracias de corazón por..." />
+            <input type="text" id="input-len-gratitud" class="input-compact" placeholder="Hoy agradezco de corazón por..." />
           </div>
 
-          <!-- 3.6 Amor [check] -->
-          <div class="pillar-block love-block">
+          <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_amor" />
-              <span class="check-text"><strong>6. Vivir desde el Amor</strong> (Amor propio y hacia los demás) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>6. Vivir desde el Amor</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
-            <p class="widget-note">Nadie cambia su cuerpo odiándolo; lo transformamos amándolo. Elige tu acto de amor de hoy:</p>
             <select id="select-love-action" class="input-compact">
-              <option value="espejo">🪞 Mirarme al espejo y hablarle a mi cuerpo con respeto, orgullo y ternura</option>
-              <option value="nutrir">🥗 Comer sano hoy como un regalo de amor para mi cuerpo, no como un castigo</option>
-              <option value="paciencia">🤗 Ser compasivo conmigo mismo y aplaudir cada paso de bebé que doy</option>
-              <option value="dar">💝 Expresar cariño, escucha o servicio desinteresado a alguien hoy</option>
+              <option value="espejo">🪞 Hablarme con respeto frente al espejo</option>
+              <option value="nutrir">🥗 Nutrir mi cuerpo por amor, no castigo</option>
+              <option value="paciencia">🤗 Ser compasivo con mi proceso hoy</option>
+              <option value="dar">💝 Dar cariño desinteresado a alguien</option>
             </select>
-            <input type="text" id="input-len-amor-note" class="input-compact" placeholder="¿Qué frase de amor propio te dices hoy a ti mismo?" />
+            <input type="text" id="input-len-amor-note" class="input-compact" placeholder="Tu frase de amor propio hoy..." />
           </div>
 
-          <!-- 3.7 Sueño / Descanso [check] -->
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="pillar-check" data-pillar="lenguaje" data-id="len_sueno" />
-              <span class="check-text"><strong>7. Medir mi Sueño y Descanso</strong> (¡Fundamental para bajar de peso!) <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>7. Sueño y Descanso</strong> <em class="xp-tag">+25 XP</em></span>
             </label>
             <div class="sleep-row">
-              <span>Horas dormidas:</span>
               <input type="number" id="input-sleep-hours" min="1" max="14" step="0.5" value="7.5" class="sleep-input" />
               <span>hrs</span>
               <select id="select-sleep-quality" class="sleep-select">
-                <option value="Excelente">😴 Descanso reparador</option>
-                <option value="Bueno">🙂 Buen descanso</option>
-                <option value="Regular">😐 Regular — hoy dormiré antes</option>
+                <option value="Excelente">😴 Reparador</option>
+                <option value="Bueno">🙂 Bueno</option>
+                <option value="Regular">😐 Regular</option>
               </select>
             </div>
           </div>
 
-          <div class="pillar-footer-check">
-            <button type="button" class="btn-pillar-master-check" data-master-pillar="lenguaje">
-              ☑️ COMPLETAR COMBO LENGUAJE — Alimentar Pila
-            </button>
-          </div>
+          <button type="button" class="btn-pillar-master-check" data-master-pillar="lenguaje">
+            ☑️ COMPLETAR COMBO LENGUAJE
+          </button>
         </section>
-
       </div>
     </section>
 
     <!-- ==========================================================
-         NUEVA VISTA 2: MAPA DE MUNDOS, TROFEOS Y TIENDA DE RECOMPENSAS
+         PESTAÑA 2: EVENTOS WELLNESS Y SALIDAS EN GRUPO (NUEVO)
          ========================================================== -->
-    <section id="tab-arcade" class="tab-view hidden">
-      <!-- MAPA DEL CAMINO DEL HÉROE MR. MUÉVASE -->
-      <article class="card world-map-card" style="margin-bottom: 1.35rem;">
-        <span class="pill-tag tag-turquoise">🗺️ AVENTURA MR. MUÉVASE</span>
-        <h2>El Camino del Héroe (Mapa de Mundos)</h2>
+    <section id="tab-events" class="tab-view hidden">
+      <article class="card" style="background:linear-gradient(135deg,#18243a,#24172b);border-color:rgba(242,92,34,0.4)">
+        <span class="pill-tag tag-orange">🏃‍♂️ TRIBU EN MOVIMIENTO</span>
+        <h2 style="font-size:1.35rem;margin:0.3rem 0">Eventos Wellness &amp; Salidas en Grupo</h2>
+        <p class="card-helper" style="margin-bottom:0">
+          Camina, entrena, convive y haz amigos con el mismo propósito. ¡Confirmar asistencia a un evento te da <strong>+40 XP y +15 🪙</strong>!
+        </p>
+      </article>
+
+      <div class="events-grid" id="wellness-events-list"></div>
+    </section>
+
+    <!-- ==========================================================
+         PESTAÑA 3: AGENTE COACH DE RESUMEN DIARIO Y SEMANAL (NUEVO)
+         ========================================================== -->
+    <section id="tab-coach" class="tab-view hidden">
+      <article class="card coach-hero-card">
+        <div class="card-header-row">
+          <div>
+            <span class="pill-tag tag-turquoise">🤖 AGENTE COACH MR. MUÉVASE</span>
+            <h2>Resumen Inteligente del Día y la Semana</h2>
+          </div>
+        </div>
         <p class="card-helper">
-          Acumula <strong>Puntos de Experiencia (XP)</strong> cada día cumpliendo tus hábitos para avanzar por los 4 Mundos de Transformación:
+          Tu Agente analiza en tiempo real tus 3 Pilares, tu Pila de Felicidad, tus pasos NEAT, tu sueño y tu racha para darte claridad total.
         </p>
 
+        <div class="coach-metrics-grid">
+          <div class="coach-metric-tile">
+            <strong id="coach-metric-battery">0%</strong>
+            <span>Pila Hoy</span>
+          </div>
+          <div class="coach-metric-tile">
+            <strong id="coach-metric-steps">1,500</strong>
+            <span>Pasos NEAT</span>
+          </div>
+          <div class="coach-metric-tile">
+            <strong id="coach-metric-streak">1d</strong>
+            <span>Racha Activa</span>
+          </div>
+        </div>
+
+        <div class="mode-toggle-pills" style="margin-bottom:0.65rem">
+          <button type="button" class="mode-switch-btn active" id="btn-coach-daily">☀️ Resumen de Hoy</button>
+          <button type="button" class="mode-switch-btn" id="btn-coach-weekly">📅 Resumen Semanal</button>
+        </div>
+
+        <div id="coach-summary-output" class="coach-summary-box"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+          <button type="button" id="btn-copy-coach-summary" class="btn-cyan">📋 Copiar Resumen</button>
+          <button type="button" id="btn-share-coach-wa" class="btn-primary">💬 Compartir por WhatsApp</button>
+        </div>
+      </article>
+
+      <!-- Inventario de Fin de Semana + Guardado de Partida -->
+      <article class="card">
+        <span class="pill-tag tag-purple">📅 INVENTARIO DE FIN DE SEMANA (+100 XP)</span>
+        <h2 style="margin:0.3rem 0">Cierre Semanal y Partidas Guardadas</h2>
+        <button type="button" id="btn-save-day-snapshot" class="btn-primary" style="margin-bottom:0.85rem">
+          📌 Guardar Partida de Hoy (+1 Día de Racha 🔥 y +50 XP)
+        </button>
+
+        <form id="weekend-inventory-form">
+          <div class="form-group">
+            <label for="inv-wins">1. ¿Qué SÍ hice bien esta semana?</label>
+            <textarea id="inv-wins" rows="2" placeholder="Ej. Cumplí 5 días sin refresco y 3K pasos..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="inv-improve">2. ¿Qué paso de bebé mejoraré la próxima semana?</label>
+            <textarea id="inv-improve" rows="2" placeholder="Ej. Dormir 30 min antes..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="inv-weight-note">3. Avance físico o emocional:</label>
+            <input type="text" id="inv-weight-note" placeholder="Ej. -1.2 kg y más energía" />
+          </div>
+          <button type="submit" class="btn-cyan">💾 Guardar Inventario Semanal (+100 XP)</button>
+        </form>
+
+        <h3 style="font-size:0.95rem;margin:1rem 0 0.5rem">Historial Reciente</h3>
+        <div id="daily-snapshots-list" class="snapshots-list"></div>
+        <div id="saved-inventories-list" class="inventories-list" style="margin-top:0.6rem"></div>
+      </article>
+    </section>
+
+    <!-- ==========================================================
+         PESTAÑA 4: MAPA DE MUNDOS, TROFEOS & TIENDA
+         ========================================================== -->
+    <section id="tab-arcade" class="tab-view hidden">
+      <article class="card">
+        <span class="pill-tag tag-turquoise">🗺️ CAMINO DEL HÉROE</span>
+        <h2>Mapa de Mundos Mr. Muévase</h2>
         <div class="worlds-trail-grid" id="worlds-trail-grid">
           <div class="world-node unlocked" data-world="1">
             <div class="world-icon">🌱</div>
             <span class="world-num">MUNDO 1 (0+ XP)</span>
             <h4>Valle del Primer Paso</h4>
-            <p>Romper la inercia, presentarte con tu nueva identidad y lograr tus primeros 3K pasos.</p>
+            <p>Identidad y 3K pasos diarios.</p>
           </div>
-
           <div class="world-node" data-world="2">
             <div class="world-icon">🛡️</div>
             <span class="world-num">MUNDO 2 (300+ XP)</span>
             <h4>Fortaleza Cero Azúcar</h4>
-            <p>Dominar las 2 Reglas de Oro (No Azúcar y No Ultraprocesados) y la Posición de Poder.</p>
+            <p>2 Reglas de Oro + Posición de Poder.</p>
           </div>
-
           <div class="world-node" data-world="3">
             <div class="world-icon">⚡</div>
             <span class="world-num">MUNDO 3 (800+ XP)</span>
-            <h4>Templo del Enfoque (5K)</h4>
-            <p>Dominar las 4 Llaves, los 7 Hábitos y mantener tu Pila en Verde con constancia.</p>
+            <h4>Templo del Enfoque</h4>
+            <p>5K pasos y Pila en Verde.</p>
           </div>
-
           <div class="world-node" data-world="4">
             <div class="world-icon">👑</div>
             <span class="world-num">MUNDO 4 (1,500+ XP)</span>
-            <h4>Cumbre Leyenda Mr. Muévase</h4>
-            <p>10K pasos, estilo de vida para siempre e inspirar a toda la comunidad.</p>
+            <h4>Cumbre Leyenda</h4>
+            <p>10K pasos y vida plena.</p>
           </div>
         </div>
       </article>
 
-      <div class="history-grid">
-        <!-- SALA DE MEDALLAS Y TROFEOS DESBLOQUEABLES -->
-        <article class="card">
-          <span class="pill-tag tag-green">🏅 SALA DE TROFEOS</span>
-          <h2>Mis Medallas Desbloqueadas</h2>
-          <p class="card-helper">
-            Las medallas se iluminan automáticamente cuando cumples las misiones reales en tu día a día:
-          </p>
-          <div class="badges-grid" id="trophies-badges-grid"></div>
-        </article>
+      <article class="card">
+        <span class="pill-tag tag-green">🏅 SALA DE TROFEOS</span>
+        <h2 style="margin:0.25rem 0 0.65rem">Mis Medallas Desbloqueadas</h2>
+        <div class="badges-grid" id="trophies-badges-grid"></div>
+      </article>
 
-        <!-- TIENDA DE RECOMPENSAS DE LA VIDA REAL (CANJE DE MONEDAS 🪙) -->
-        <article class="card">
-          <div class="card-header-row">
-            <div>
-              <span class="pill-tag tag-yellow">🪙 TIENDA DE RECOMPENSAS</span>
-              <h2>Canjea tus Monedas por Premios Reales</h2>
-            </div>
-            <div class="hud-stat-pill coins-pill">🪙 <strong id="shop-coins-balance">50</strong> disponibles</div>
+      <article class="card">
+        <div class="card-header-row">
+          <div>
+            <span class="pill-tag tag-yellow">🪙 TIENDA DE RECOMPENSAS</span>
+            <h2>Premios de la Vida Real</h2>
           </div>
-          <p class="card-helper">
-            Cada check te da <strong>+10 🪙 Monedas Muévase</strong>. ¡Úsalas para premiarte con cosas que nutran tu alma y celebren tu esfuerzo!
-          </p>
-          <div class="shop-items-list" id="shop-items-list"></div>
-        </article>
-      </div>
+          <span class="pill-tag tag-yellow">🪙 <strong id="shop-coins-balance">50</strong></span>
+        </div>
+        <div class="shop-items-list" id="shop-items-list"></div>
+      </article>
     </section>
 
     <!-- ==========================================================
-         VISTA 3: BLOG & COMUNIDAD MR. MUÉVASE
+         PESTAÑA 5: BLOG & COMUNIDAD
          ========================================================== -->
     <section id="tab-blog" class="tab-view hidden">
-      <div class="blog-header-banner">
-        <div>
-          <span class="pill-tag tag-turquoise">🌎 LA COMUNIDAD MÁS GRANDE DEL MUNDO</span>
-          <h2>Blog de Avances y Comunidad Mr. Muévase</h2>
-          <p>
-            Aquí celebramos cada paso de bebé, cada kilo menos, cada hábito ganado y nos impulsamos juntos. ¡Publicar en el blog te otorga <strong>+50 XP y +25 🪙</strong>!
-          </p>
-        </div>
-        <div class="community-stats-box">
-          <div class="c-stat">
-            <strong>-48 kg</strong>
-            <span>Jesús Sanabria (2026)</span>
+      <article class="card">
+        <span class="pill-tag tag-turquoise">🌎 TRIBU MR. MUÉVASE</span>
+        <h2>Publicar Mi Avance (+50 XP)</h2>
+        <form id="blog-post-form" style="margin-top:0.65rem">
+          <div class="form-group">
+            <label for="post-title">Título de tu avance *</label>
+            <input type="text" id="post-title" required maxlength="120" placeholder="Ej. ¡Primera semana sin azúcar!" />
           </div>
-          <div class="c-stat">
-            <strong id="community-posts-count">4</strong>
-            <span>Historias y Avances</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="blog-filter-bar">
-        <button type="button" class="blog-filter-btn active" data-category="all">🌟 Todos los Avances</button>
-        <button type="button" class="blog-filter-btn" data-category="Avance de Peso y Hábitos">🏆 Avances y Testimonios</button>
-        <button type="button" class="blog-filter-btn" data-category="Sin Azúcar / Recetas">🥗 Comida Sencilla & Restaurantes</button>
-        <button type="button" class="blog-filter-btn" data-category="Networking y Apoyo">🤝 Networking & Comunidad</button>
-      </div>
-
-      <div class="blog-layout-grid">
-        <aside class="card blog-composer-card">
-          <h3>✍️ Publicar mi Avance en el Blog (+50 XP)</h3>
-          <p class="card-helper">Tu historia puede darle esperanza hoy a alguien que está empezando su proceso.</p>
-
-          <form id="blog-post-form" class="blog-form">
+          <div class="form-row">
             <div class="form-group">
-              <label for="post-title">Título de tu avance o reflexión *</label>
-              <input type="text" id="post-title" required placeholder="Ej. ¡Mi primera semana sin azúcar y 4,000 pasos diarios!" />
-            </div>
-
-            <div class="form-group">
-              <label for="post-category">Categoría en la Comunidad</label>
+              <label for="post-category">Categoría</label>
               <select id="post-category">
-                <option value="Avance de Peso y Hábitos">🏆 Avance de Peso y Hábitos</option>
-                <option value="Sin Azúcar / Recetas">🥗 Comida Sencilla / Restaurante Recomendado</option>
-                <option value="Networking y Apoyo">🤝 Networking & Apoyo entre Miembros</option>
+                <option value="Avance de Peso y Hábitos">🏆 Avance y Hábitos</option>
+                <option value="Sin Azúcar / Recetas">🥗 Comida Sencilla</option>
+                <option value="Networking y Apoyo">🤝 Networking &amp; Salidas</option>
               </select>
             </div>
-
             <div class="form-group">
-              <label for="post-milestone">Logro o medalla de hoy (opcional)</label>
-              <input type="text" id="post-milestone" placeholder="Ej. -3 kg este mes | Pila en Verde | 5K pasos" />
+              <label for="post-milestone">Logro</label>
+              <input type="text" id="post-milestone" maxlength="60" placeholder="Ej. -3 kg | 5K pasos" />
             </div>
-
-            <div class="form-group">
-              <label for="post-content">Comparte tu experiencia con la comunidad *</label>
-              <textarea id="post-content" rows="4" required placeholder="Cuenta cómo te has sentido trabajando tu Fisiología, Enfoque y Lenguaje..."></textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="post-image-input" class="btn-upload">📷 Adjuntar Foto de mi Avance (opcional)</label>
-              <input type="file" id="post-image-input" accept="image/*" class="sr-only" />
-              <div id="post-image-preview-name" class="file-selected-label"></div>
-            </div>
-
-            <button type="submit" class="btn-primary">
-              🚀 Publicar en el Blog (+50 XP)
-            </button>
-          </form>
-        </aside>
-
-        <div class="blog-feed-container" id="blog-feed-list"></div>
-      </div>
-    </section>
-
-    <!-- ==========================================================
-         VISTA 4: INVENTARIO DE FIN DE SEMANA E HISTORIAL
-         ========================================================== -->
-    <section id="tab-history" class="tab-view hidden">
-      <div class="history-grid">
-        <article class="card weekend-inventory-card">
-          <span class="pill-tag tag-turquoise">📅 REFLEXIÓN SEMANAL (+100 XP)</span>
-          <h2>Inventario de Fin de Semana</h2>
-          <p class="card-helper">
-            Revisa tus Hojas Finales del Día (Reflexión) para reconocer todo lo que hiciste bien esta semana y elegir un paso de bebé para mejorar la siguiente.
-          </p>
-
-          <form id="weekend-inventory-form" class="inventory-form">
-            <div class="form-group">
-              <label for="inv-wins">1. ¿Qué cosas hice bien esta semana que me acercaron a mi meta?</label>
-              <textarea id="inv-wins" rows="3" placeholder="Ej. Cumplí mis pasos 5 días, dejé el refresco, hice mi manifiesto cada mañana..."></textarea>
-            </div>
-            <div class="form-group">
-              <label for="inv-improve">2. ¿Qué podemos mejorar con pasos de bebé la próxima semana?</label>
-              <textarea id="inv-improve" rows="3" placeholder="Ej. Dormir 30 minutos más temprano y preparar mi cena sin ultraprocesados..."></textarea>
-            </div>
-            <div class="form-group">
-              <label for="inv-weight-note">3. Avance físico o emocional de esta semana</label>
-              <input type="text" id="inv-weight-note" placeholder="Ej. -1.2 kg esta semana, más energía al subir escaleras y mejor humor" />
-            </div>
-            <button type="submit" class="btn-primary">💾 Guardar Inventario Semanal (+100 XP)</button>
-          </form>
-
-          <div class="saved-inventories-section">
-            <h3 style="margin-top:1.25rem">Mis Inventarios Guardados</h3>
-            <div id="saved-inventories-list" class="inventories-list"></div>
           </div>
-        </article>
+          <div class="form-group">
+            <label for="post-content">Tu historia *</label>
+            <textarea id="post-content" rows="3" required maxlength="1000" placeholder="Comparte tu progreso con la tribu..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="post-image-input" class="btn-upload">📷 Adjuntar Foto (PNG/JPG/WEBP)</label>
+            <input type="file" id="post-image-input" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
+            <small id="post-image-preview-name" style="color:var(--energy);font-size:0.74rem"></small>
+          </div>
+          <button type="submit" class="btn-primary">🚀 Publicar en la Comunidad (+50 XP)</button>
+        </form>
+      </article>
 
-        <article class="card daily-history-card">
-          <span class="pill-tag tag-green">🔋 REGISTRO DE PARTIDAS DIARIAS</span>
-          <h2>Historial de mi Pila de Felicidad</h2>
-          <p class="card-helper">
-            Guarda el cierre de tu día para llevar el registro de cómo tu progreso diario mantiene encendida tu felicidad y suma días a tu racha.
-          </p>
-          <button type="button" id="btn-save-day-snapshot" class="btn-primary" style="margin-bottom: 1rem;">
-            📌 Guardar Partida del Día de Hoy (+1 Día de Racha 🔥 y +50 XP)
-          </button>
-          <div id="daily-snapshots-list" class="snapshots-list"></div>
-        </article>
-      </div>
+      <div id="blog-feed-list" class="blog-feed-container"></div>
     </section>
   </main>
 
-  <!-- PIE DE PÁGINA CON ACCESO DISCRETO EXCLUSIVO PARA JESÚS SANABRIA -->
-  <footer class="app-footer">
-    <span>© 2026 <strong>Mr. Muévase</strong> por Jesús Sanabria • Felicidad = Progreso</span>
-    <button type="button" id="btn-open-leads-db" class="footer-admin-link">
-      🔒 Panel Creador (Base de Datos: <span id="leads-count-badge">1</span>)
-    </button>
-  </footer>
+  <!-- =========================================================================
+       BARRA INFERIOR FIJA ESTILO APP NATIVA (STITCH MOBILE)
+       ========================================================================= -->
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-tab-btn active" data-tab="dashboard">
+        <span class="material-symbols-outlined">sports_esports</span>
+        <span>Misión</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="events">
+        <span class="material-symbols-outlined">calendar_month</span>
+        <span>Eventos</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="coach">
+        <span class="material-symbols-outlined">smart_toy</span>
+        <span>Coach IA</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="arcade">
+        <span class="material-symbols-outlined">emoji_events</span>
+        <span>Mundos</span>
+      </button>
+      <button type="button" class="bottom-tab-btn" data-tab="blog">
+        <span class="material-symbols-outlined">public</span>
+        <span class="nav-badge-dot" id="blog-count-badge">4</span>
+        <span>Tribu</span>
+      </button>
+    </div>
+  </nav>
 
-  <!-- MODAL RITUAL DE VISUALIZACIÓN DE 30 SEGUNDOS -->
+  <!-- =========================================================================
+       MODAL RITUAL 30 SEGUNDOS
+       ========================================================================= -->
   <div id="vision-ritual-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-card ritual-modal-card">
-      <span class="pill-tag tag-turquoise">✨ RITUAL DE ENFOQUE MR. MUÉVASE</span>
-      <h2>Visualiza a tu Yo del Futuro (30 Segundos)</h2>
-      <p class="card-helper">
-        Respira profundo, mira tu compromiso y siente en tu cuerpo la alegría de haber alcanzado tu meta:
-      </p>
-      <div class="ritual-stage-box">
-        <div class="ritual-timer-circle" id="ritual-timer-display">30s</div>
-        <h3 id="ritual-goal-headline">🎯 Meta: Delgado, Fuerte y Feliz</h3>
-        <p id="ritual-vision-paragraph">
-          “Cierra los ojos unos segundos o mira este espejo: imagínate despertando ligero, lleno de vitalidad, vistiéndote con orgullo y agradeciendo no haberte rendido hoy.”
-        </p>
-      </div>
-      <div class="modal-actions" style="display:flex;gap:0.6rem;margin-top:1rem">
-        <button type="button" id="btn-start-ritual-30s" class="btn-primary">▶️ Iniciar 30 Segundos de Visualización (+30 XP)</button>
+    <div class="modal-card" style="text-align:center">
+      <span class="pill-tag tag-turquoise">✨ RITUAL DE ENFOQUE 30S</span>
+      <h2 style="margin:0.4rem 0">Visualiza a tu Yo del Futuro</h2>
+      <div style="width:76px;height:76px;border-radius:50%;background:var(--primary-container);display:grid;place-items:center;margin:0.85rem auto;font-family:Outfit,sans-serif;font-size:1.5rem;font-weight:900" id="ritual-timer-display">30s</div>
+      <h3 id="ritual-goal-headline" style="color:var(--gold-bright);margin-bottom:0.4rem">🎯 Meta</h3>
+      <p id="ritual-vision-paragraph" style="font-size:0.86rem;color:var(--text-warm-muted);font-style:italic"></p>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:0.5rem;margin-top:1rem">
+        <button type="button" id="btn-start-ritual-30s" class="btn-primary">▶️ Iniciar 30s (+30 XP)</button>
         <button type="button" id="btn-close-ritual-modal" class="btn-secondary-sm">Cerrar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL DE BASE DE DATOS DEL CREADOR (JESÚS SANABRIA) -->
-  <div id="leads-db-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <!-- =========================================================================
+       MODAL DE ACCESO PRIVADO ADMIN USER + CRM DE SECUENCIAS (PROTEGIDO PBKDF2)
+       ========================================================================= -->
+  <div id="admin-crm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-wide">
       <div class="card-header-row">
         <div>
-          <span class="pill-tag tag-turquoise">📋 PANEL PRIVADO DEL CREADOR (JESÚS SANABRIA)</span>
-          <h2>Base de Datos de Miembros & Envío a Correo / WhatsApp</h2>
+          <span class="pill-tag tag-purple">🔐 ADMIN USER &amp; CRM MR. MUÉVASE</span>
+          <h2>Centro de Control: Ingresos, Secuencias y Eventos</h2>
         </div>
-        <button type="button" id="btn-close-leads-modal" class="btn-ghost-sm">✖ Cerrar</button>
+        <button type="button" id="btn-close-admin-modal" class="btn-secondary-sm">✖ Cerrar</button>
       </div>
 
-      <p class="card-helper">
-        Configura aquí tu <strong>Correo Electrónico</strong> y tu <strong>WhatsApp</strong> para que cada vez que una persona se registre en la app, su información te llegue automáticamente y puedas descargar tu base de datos en <strong>Excel (.CSV)</strong>.
-      </p>
-
-      <div class="admin-config-grid">
-        <div class="form-group">
-          <label for="admin-owner-email">📩 Tu Correo para recibir cada registro nuevo (vía FormSubmit gratis):</label>
-          <input type="email" id="admin-owner-email" placeholder="Ej. jesus@mrmuevase.com" />
-          <small class="micro-help">La primera vez que alguien se registre, FormSubmit te enviará un correo de activación a tu bandeja.</small>
-        </div>
-
-        <div class="form-group">
-          <label for="admin-owner-whatsapp">📱 Tu Número de WhatsApp (con código de país, sin +):</label>
-          <input type="text" id="admin-owner-whatsapp" placeholder="Ej. 5215512345678" />
-          <small class="micro-help">Permite recibir la ficha del nuevo miembro directamente en tu WhatsApp.</small>
-        </div>
-
-        <div class="form-group">
-          <label for="admin-webhook-url">📊 URL de Google Sheets / Webhook (Opcional):</label>
-          <input type="url" id="admin-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" />
-          <small class="micro-help">Conecta una hoja de Google Sheets para guardar millones de registros en la nube.</small>
-        </div>
+      <!-- PASO A: PANTALLA DE LOGIN DEL ADMINISTRADOR -->
+      <div id="admin-auth-gate">
+        <p class="card-helper" id="admin-gate-helper">
+          Protegido con cifrado <strong>PBKDF2 + SHA-256</strong> y bloqueo automático tras 5 intentos fallidos.
+        </p>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label for="admin-pass-input" id="admin-pass-label">Contraseña de Administrador (Jesús Sanabria) *</label>
+            <input type="password" id="admin-pass-input" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="current-password" />
+          </div>
+          <p id="admin-auth-error" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
+          <button type="submit" id="btn-admin-unlock" class="btn-primary">🔓 Desbloquear Panel Admin CRM</button>
+        </form>
       </div>
 
-      <div class="admin-actions-bar">
-        <button type="button" id="btn-save-admin-config" class="btn-primary" style="width:auto">
-          💾 Guardar Mis Datos de Recepción
-        </button>
-        <button type="button" id="btn-export-csv" class="btn-secondary-sm">
-          📥 Descargar Base de Datos en Excel (.CSV)
-        </button>
-        <button type="button" id="btn-send-whatsapp-now" class="btn-secondary-sm">
-          💬 Probar Envío a mi WhatsApp
-        </button>
-      </div>
+      <!-- PASO B: PANEL ADMIN CRM DESBLOQUEADO -->
+      <div id="admin-crm-panel" class="hidden">
+        <div class="security-badge-bar" style="justify-content:space-between">
+          <span>✅ Sesión Admin Activa (Expira automáticamente en 15 min de inactividad)</span>
+          <button type="button" id="btn-admin-logout" class="btn-ghost-xs">🚪 Cerrar Sesión Admin</button>
+        </div>
 
-      <h3 style="margin-top:1.2rem;margin-bottom:0.5rem">Personas Registradas (<span id="table-leads-count">0</span>)</h3>
-      <div class="leads-table-wrapper">
-        <table class="leads-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Nombre</th>
-              <th>Correo</th>
-              <th>Teléfono</th>
-              <th>Perfil</th>
-              <th>Meta</th>
-            </tr>
-          </thead>
-          <tbody id="leads-table-body"></tbody>
-        </table>
+        <div class="crm-stats-row">
+          <div class="crm-stat-box">
+            <strong id="crm-total-leads">0</strong>
+            <span>Nuevos Ingresos</span>
+          </div>
+          <div class="crm-stat-box">
+            <strong id="crm-welcomed-count">0</strong>
+            <span>Bienvenida Enviada</span>
+          </div>
+          <div class="crm-stat-box">
+            <strong id="crm-events-rsvp-count">0</strong>
+            <span>Registros a Eventos</span>
+          </div>
+        </div>
+
+        <!-- Configuración de Recepción Externa -->
+        <div style="background:var(--bg-elevated);padding:0.8rem;border-radius:12px;border:1px solid var(--border-subtle);margin-bottom:0.9rem">
+          <strong style="font-size:0.84rem;display:block;margin-bottom:0.5rem">📡 Recepción Automática de Nuevos Ingresos (Anti-Spam Protegido)</strong>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-owner-email">📩 Tu Correo Admin (FormSubmit):</label>
+              <input type="email" id="admin-owner-email" placeholder="jesus@mrmuevase.com" />
+            </div>
+            <div class="form-group">
+              <label for="admin-owner-whatsapp">📱 Tu WhatsApp Admin (con código país):</label>
+              <input type="text" id="admin-owner-whatsapp" placeholder="5215512345678" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="admin-webhook-url">📊 Webhook HTTPS (Supabase Edge Function / Google Sheets):</label>
+            <input type="url" id="admin-webhook-url" placeholder="https://..." />
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <button type="button" id="btn-save-admin-config" class="btn-primary" style="width:auto;padding:0.5rem 0.9rem">💾 Guardar Config</button>
+            <button type="button" id="btn-export-csv" class="btn-cyan" style="width:auto;padding:0.5rem 0.9rem">📥 Exportar Excel (.CSV Seguro)</button>
+          </div>
+        </div>
+
+        <!-- Tabla CRM con Secuencias Anti-Baneo (Bienvenida, Día 3, Seguimiento Semanal) -->
+        <h3 style="font-size:0.95rem;margin-bottom:0.35rem">📋 Embudo CRM y Secuencias de Mensajes (1 Clic — Cero Baneos WhatsApp)</h3>
+        <div class="leads-table-wrapper">
+          <table class="leads-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Miembro</th>
+                <th>Contacto</th>
+                <th>Etapa CRM</th>
+                <th>Secuencias (Click-to-Chat Seguro)</th>
+              </tr>
+            </thead>
+            <tbody id="leads-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Creador de Eventos Wellness desde el Admin -->
+        <div style="background:var(--bg-elevated);padding:0.8rem;border-radius:12px;border:1px solid var(--border-subtle);margin-top:0.9rem">
+          <strong style="font-size:0.84rem;display:block;margin-bottom:0.5rem">🗓️ Publicar Nuevo Evento Wellness / Salida en Grupo</strong>
+          <form id="admin-create-event-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="evt-title">Nombre del Evento *</label>
+                <input type="text" id="evt-title" required placeholder="Ej. Caminata 5K Parque Chapultepec" />
+              </div>
+              <div class="form-group">
+                <label for="evt-date">Fecha y Hora *</label>
+                <input type="text" id="evt-date" required placeholder="Ej. Sábado 8:00 AM" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="evt-location">Lugar / Modalidad *</label>
+                <input type="text" id="evt-location" required placeholder="Ej. CDMX / En Vivo TikTok" />
+              </div>
+              <div class="form-group">
+                <label for="evt-category">Tipo</label>
+                <select id="evt-category">
+                  <option value="Caminata Grupal">👟 Caminata Grupal</option>
+                  <option value="Wellness & Meditación">🧘‍♂️ Wellness &amp; Meditación</option>
+                  <option value="Live Entrenamiento">🔥 Live Entrenamiento</option>
+                  <option value="Convivencia Saludable">🥗 Convivencia Sin Azúcar</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" style="width:auto;padding:0.55rem 1rem">➕ Publicar Evento en la App</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
