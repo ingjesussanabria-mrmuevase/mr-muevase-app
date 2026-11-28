@@ -1200,6 +1200,28 @@
           </div>
         </div>
 
+        <!-- Conexión Nube Supabase (CRM, Auth, Eventos y Blog en Tiempo Real) -->
+        <div style="background:rgba(0,227,253,0.08);padding:0.85rem;border-radius:12px;border:1px solid rgba(0,227,253,0.35);margin-bottom:0.9rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;flex-wrap:wrap">
+            <strong style="font-size:0.86rem;color:var(--cyan-light)">☁️ Nube Supabase (Base de Datos Global en Tiempo Real)</strong>
+            <span id="supabase-status-pill" class="pill-tag tag-yellow">Modo Local</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-sb-url">Project URL (Supabase Settings ➔ API):</label>
+              <input type="url" id="admin-sb-url" placeholder="https://tuproyecto.supabase.co" />
+            </div>
+            <div class="form-group">
+              <label for="admin-sb-key">Publishable / Anon Key (pública):</label>
+              <input type="password" id="admin-sb-key" placeholder="eyJhbGciOi..." />
+            </div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <button type="button" id="btn-save-supabase" class="btn-primary" style="width:auto;padding:0.48rem 0.85rem">☁️ Conectar Supabase</button>
+            <button type="button" id="btn-sync-supabase-now" class="btn-cyan" style="width:auto;padding:0.48rem 0.85rem">🔄 Sincronizar CRM y Eventos</button>
+          </div>
+        </div>
+
         <!-- Configuración de Recepción Externa -->
         <div style="background:var(--bg-elevated);padding:0.8rem;border-radius:12px;border:1px solid var(--border-subtle);margin-bottom:0.9rem">
           <strong style="font-size:0.84rem;display:block;margin-bottom:0.5rem">📡 Recepción Automática de Nuevos Ingresos (Anti-Spam Protegido)</strong>
@@ -1278,6 +1300,7 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
+  <script src="supabase-client.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
