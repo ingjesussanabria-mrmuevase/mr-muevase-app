@@ -18,7 +18,7 @@ as $$
 $$;
 
 revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 
 -- 2. PROTEGER COLUMNAS SENSIBLES EN public.profiles (role y email inmutables para usuarios)
 create or replace function public.protect_profile_sensitive_columns()
