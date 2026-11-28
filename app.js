@@ -161,6 +161,7 @@ const defaultState = {
     webhookUrl: ''
   },
   wellnessEvents: INITIAL_WELLNESS_EVENTS,
+  lastActiveDate: '',
   streak: 1,
   photoDataUrl: '',
   visionKgText: 'Meta: -25 kg • Delgado y Feliz',
@@ -533,9 +534,75 @@ function launchConfetti() {
 }
 
 // =========================================================================
+// REINICIO DIARIO AUTOMÁTICO (PILA DE FELICIDAD, PASOS, JEFE Y RACHA)
+// =========================================================================
+function getLocalDateKey(dateObj = new Date()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function checkAndRunDailyReset() {
+  const todayKey = getLocalDateKey();
+  if (!state.lastActiveDate) {
+    state.lastActiveDate = todayKey;
+    saveState();
+    return;
+  }
+  if (state.lastActiveDate === todayKey) return;
+
+  // Calcular diferencia de días reales entre la última vez que entró y hoy
+  const prevDate = new Date(`${state.lastActiveDate}T00:00:00`);
+  const currDate = new Date(`${todayKey}T00:00:00`);
+  const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
+
+  const prevChecksDone = Object.values(state.checks || {}).filter(Boolean).length;
+  const prevPct = Math.round((prevChecksDone / 18) * 100);
+
+  // 1. Guardar automáticamente el cierre del día anterior en el historial si hubo actividad
+  if (prevChecksDone > 0) {
+    state.dailySnapshots.unshift({
+      date: `Cierre ${state.lastActiveDate}`,
+      pct: prevPct,
+      steps: Number(state.currentSteps) || 0,
+      reflexion: state.inputs.enfReflexion || `Completaste ${prevChecksDone}/18 hábitos ese día.`
+    });
+  }
+
+  // 2. Actualizar racha automáticamente (si jugó ayer suma +1d; si faltó 2+ días reinicia a 1d)
+  if (diffDays === 1 && prevChecksDone > 0) {
+    state.streak = (Number(state.streak) || 1) + 1;
+  } else if (diffDays > 1) {
+    state.streak = 1;
+  }
+
+  // 3. Reiniciar Pila de Felicidad (18 checks), sub-checks diarios y NEAT para la nueva partida de hoy
+  Object.keys(state.checks).forEach((k) => {
+    state.checks[k] = false;
+  });
+  state.subChecks.ruleNoSugar = false;
+  state.subChecks.ruleNoUltra = false;
+  state.subChecks.manifestMorning = false;
+  state.subChecks.manifestNight = false;
+  state.currentSteps = 0;
+  state.stairsCount = 0;
+
+  // 4. Rotar automáticamente el Jefe del Día (mantiene XP, Monedas, Nivel y Objetivos intactos)
+  state.bossIndex = ((Number(state.bossIndex) || 0) + 1) % DAILY_BOSSES.length;
+  state.lastActiveDate = todayKey;
+  saveState();
+
+  setTimeout(() => {
+    showToast(`🌅 ¡Nuevo día en Mr. Muévase! Tu Pila inició en 0% para tu nueva partida (Racha: 🔥 ${state.streak}d).`);
+  }, 600);
+}
+
+// =========================================================================
 // ARRANQUE PRINCIPAL
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
+  checkAndRunDailyReset();
   initSecureAuth();
   initAdminCRMPanel();
   initNavigationTabs();
