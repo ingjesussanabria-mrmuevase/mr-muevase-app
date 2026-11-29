@@ -543,41 +543,23 @@ function getLocalDateKey(dateObj = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-function checkAndRunDailyReset() {
-  const todayKey = getLocalDateKey();
-  if (!state.lastActiveDate) {
-    state.lastActiveDate = todayKey;
-    saveState();
-    return;
-  }
-  if (state.lastActiveDate === todayKey) return;
-
-  // Calcular diferencia de días reales entre la última vez que entró y hoy
-  const prevDate = new Date(`${state.lastActiveDate}T00:00:00`);
-  const currDate = new Date(`${todayKey}T00:00:00`);
-  const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
-
+function resetDailyBoardState({ incrementStreak = false, snapshotLabel = '' } = {}) {
   const prevChecksDone = Object.values(state.checks || {}).filter(Boolean).length;
   const prevPct = Math.round((prevChecksDone / 18) * 100);
 
-  // 1. Guardar automáticamente el cierre del día anterior en el historial si hubo actividad
   if (prevChecksDone > 0) {
     state.dailySnapshots.unshift({
-      date: `Cierre ${state.lastActiveDate}`,
+      date: snapshotLabel || `Cierre ${getLocalDateKey()}`,
       pct: prevPct,
       steps: Number(state.currentSteps) || 0,
       reflexion: state.inputs.enfReflexion || `Completaste ${prevChecksDone}/18 hábitos ese día.`
     });
   }
 
-  // 2. Actualizar racha automáticamente (si jugó ayer suma +1d; si faltó 2+ días reinicia a 1d)
-  if (diffDays === 1 && prevChecksDone > 0) {
+  if (incrementStreak && prevChecksDone > 0) {
     state.streak = (Number(state.streak) || 1) + 1;
-  } else if (diffDays > 1) {
-    state.streak = 1;
   }
 
-  // 3. Reiniciar Pila de Felicidad (18 checks), sub-checks diarios y NEAT para la nueva partida de hoy
   Object.keys(state.checks).forEach((k) => {
     state.checks[k] = false;
   });
@@ -587,22 +569,90 @@ function checkAndRunDailyReset() {
   state.subChecks.manifestNight = false;
   state.currentSteps = 0;
   state.stairsCount = 0;
-
-  // 4. Rotar automáticamente el Jefe del Día (mantiene XP, Monedas, Nivel y Objetivos intactos)
   state.bossIndex = ((Number(state.bossIndex) || 0) + 1) % DAILY_BOSSES.length;
-  state.lastActiveDate = todayKey;
+  state.lastActiveDate = getLocalDateKey();
   saveState();
+}
+
+function refreshAllDailyWidgetsUI() {
+  const ruleSugar = document.getElementById('rule-no-sugar');
+  const ruleUltra = document.getElementById('rule-no-ultra');
+  const manMorn = document.getElementById('manifest-morning');
+  const manNight = document.getElementById('manifest-night');
+  if (ruleSugar) ruleSugar.checked = false;
+  if (ruleUltra) ruleUltra.checked = false;
+  if (manMorn) manMorn.checked = false;
+  if (manNight) manNight.checked = false;
+
+  const stepsSlider = document.getElementById('steps-slider');
+  const curStepsEl = document.getElementById('current-steps-label');
+  const stairsEl = document.getElementById('stairs-count');
+  if (stepsSlider) stepsSlider.value = 0;
+  if (curStepsEl) curStepsEl.textContent = '0';
+  if (stairsEl) stairsEl.textContent = '0';
+
+  syncCheckboxesFromState();
+  updateUserHeaderUI();
+  updateBatteryUI();
+  renderHistoryLists();
+  renderCoachSummary(currentCoachMode);
+  renderArcadeView();
+}
+
+function checkAndRunDailyReset(refreshLiveUI = false) {
+  const todayKey = getLocalDateKey();
+  if (!state.lastActiveDate) {
+    state.lastActiveDate = todayKey;
+    saveState();
+    return;
+  }
+  if (state.lastActiveDate === todayKey) return;
+
+  const prevDate = new Date(`${state.lastActiveDate}T00:00:00`);
+  const currDate = new Date(`${todayKey}T00:00:00`);
+  const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
+  const prevLabel = `Cierre ${state.lastActiveDate}`;
+
+  if (diffDays > 1) {
+    state.streak = 1;
+  }
+  resetDailyBoardState({ incrementStreak: diffDays === 1, snapshotLabel: prevLabel });
+
+  if (refreshLiveUI) {
+    refreshAllDailyWidgetsUI();
+  }
 
   setTimeout(() => {
     showToast(`🌅 ¡Nuevo día en Mr. Muévase! Tu Pila inició en 0% para tu nueva partida (Racha: 🔥 ${state.streak}d).`);
-  }, 600);
+  }, 400);
 }
+
+// Detectar cambio de día aunque el usuario deje la app abierta en su celular sin recargar
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    checkAndRunDailyReset(true);
+  }
+});
+window.addEventListener('focus', () => {
+  checkAndRunDailyReset(true);
+});
 
 // =========================================================================
 // ARRANQUE PRINCIPAL
 // =========================================================================
 document.addEventListener('DOMContentLoaded', () => {
-  checkAndRunDailyReset();
+  checkAndRunDailyReset(false);
+  const btnNewDay = document.getElementById('btn-manual-new-day');
+  if (btnNewDay) {
+    btnNewDay.addEventListener('click', () => {
+      if (!confirm('¿Guardar tu avance actual en el historial y reiniciar tu Pila de Felicidad a 0% para empezar un nuevo día?')) {
+        return;
+      }
+      resetDailyBoardState({ incrementStreak: true, snapshotLabel: `Cierre manual (${new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })})` });
+      refreshAllDailyWidgetsUI();
+      showToast(`🌅 ¡Nuevo día iniciado! Tu XP y Monedas siguen intactos (Racha: 🔥 ${state.streak}d).`);
+    });
+  }
   initSecureAuth();
   initAdminCRMPanel();
   initNavigationTabs();
