@@ -106,55 +106,33 @@ const INITIAL_BLOG_POSTS = [
   {
     id: 'founder-story-1',
     author: 'Jesús Sanabria (Mr. Muévase)',
-    profileTag: 'Fundador • -48 kg en 2026',
+    profileTag: 'Fundador • Experiencia personal',
     category: 'Avance de Peso y Hábitos',
-    milestone: '🔥 -48 Kilos en 2026 | Pila en Verde',
-    title: '¡Bienvenidos a la comunidad más grande del mundo! Cómo bajé 48 kilos cambiando mi mente y mis hábitos',
+    milestone: '🔥 Bienvenida Oficial Mr. Muévase',
+    title: '¡Bienvenido(a) a la comunidad Mr. Muévase! Aquí vamos con pasos de bebé',
     content:
-      '¡Familia Mr. Muévase! En este 2026 logré bajar 48 kilos con mentalidad, ejercicios adaptados, comida sencilla (cero azúcar y cero ultraprocesados) y disciplina.\n\nRecuerda: FELICIDAD = PROGRESO. Usa tus 3 Pilares, súmate a los Eventos Wellness y revisa tu resumen con el Agente Coach cada día.',
-    date: 'Historia Destacada',
+      '¡Hola familia Mr. Muévase! Creé esta comunidad a partir de mi propia experiencia personal transformando mis hábitos con mentalidad, ejercicio adaptado, comida sencilla y disciplina.\n\nCada cuerpo y cada proceso médico es distinto — por eso aquí celebramos tu progreso real sin culpas ni perfeccionismo. Comparte aquí tus avances reales para inspirar a otros miembros de la tribu.',
+    date: 'Bienvenida Oficial',
     featured: true,
     image: '',
-    reactions: { fire: 148, heart: 215, clap: 96 },
-    comments: [
-      { author: 'Laura M.', text: '¡Qué gran inspiración Jesús! Ya me registré a la caminata 3K.' }
-    ]
-  },
-  {
-    id: 'post-2',
-    author: 'Roberto Hernández',
-    profileTag: 'Titán Grado II • Nivel 3',
-    category: 'Avance de Peso y Hábitos',
-    milestone: '🪜 5,000 pasos diarios + -6.5 kg',
-    title: 'Derroté al Monstruo del Azúcar 21 días seguidos',
-    content:
-      'Con la Posición de Poder cada mañana y el modo Paso a Paso en mi celular, hoy cumplo 3 semanas sin refrescos. ¡Mi Pila de Felicidad terminó en VERDE!',
-    date: 'Hace 3 horas',
-    featured: false,
-    image: '',
-    reactions: { fire: 34, heart: 49, clap: 28 },
+    reactions: { fire: 1, heart: 1, clap: 1 },
     comments: []
   }
 ];
 
 const defaultState = {
   user: null,
+  healthFlags: {
+    diabetes: false,
+    bp: false,
+    joints: false
+  },
+  privacyAccepted: false,
   xp: 50,
   coins: 50,
   soundEnabled: true,
   bossIndex: 0,
-  leadsDatabase: [
-    {
-      id: 'lead-founder',
-      date: '27/11/2026',
-      name: 'Jesús Sanabria (Fundador)',
-      email: 'contacto@mrmuevase.com',
-      phone: '5215500000000',
-      profile: 'Fundador Mr. Muévase',
-      goalKg: '-48 kg logrados en 2026',
-      stage: '⭐ Miembro Activo'
-    }
-  ],
+  leadsDatabase: [],
   adminConfig: {
     ownerEmail: '',
     ownerWhatsapp: '',
@@ -164,9 +142,9 @@ const defaultState = {
   lastActiveDate: '',
   streak: 1,
   photoDataUrl: '',
-  visionKgText: 'Meta: -25 kg • Delgado y Feliz',
-  futureVisionText: 'Frente al espejo con mi ropa favorita, ligero, ágil y con sonrisa de victoria.',
-  visionTraits: ['✨ Delgado y Ligero', '😁 Sonrisa de Orgullo'],
+  visionKgText: '',
+  futureVisionText: '',
+  visionTraits: ['⚡ Más Energía', '😁 Orgullo y Paz'],
   activeManifestTopic: 'poder',
   stepsGoal: 3000,
   currentSteps: 1500,
@@ -416,6 +394,39 @@ function loadState() {
   }
 }
 
+let cloudProgressSaveTimer = null;
+let isApplyingCloudProgress = false;
+
+function scheduleCloudProgressSave() {
+  if (isApplyingCloudProgress || !window.MrMuevaseCloud?.getSession()) return;
+  if (cloudProgressSaveTimer) clearTimeout(cloudProgressSaveTimer);
+  cloudProgressSaveTimer = setTimeout(() => {
+    const payload = {
+      xp: Number(state.xp) || 50,
+      coins: Number(state.coins) || 50,
+      streak: Number(state.streak) || 1,
+      lastActiveDate: state.lastActiveDate || getLocalDateKey(),
+      progressJson: {
+        checks: state.checks,
+        subChecks: state.subChecks,
+        inputs: state.inputs,
+        stepsGoal: state.stepsGoal,
+        currentSteps: state.currentSteps,
+        stairsCount: state.stairsCount,
+        visionKgText: state.visionKgText,
+        futureVisionText: state.futureVisionText,
+        visionTraits: state.visionTraits,
+        healthFlags: state.healthFlags,
+        dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
+        weekendInventories: (state.weekendInventories || []).slice(0, 20),
+        releasedBurdens: (state.releasedBurdens || []).slice(0, 15),
+        victoriesWall: (state.victoriesWall || []).slice(0, 15)
+      }
+    };
+    window.MrMuevaseCloud.saveUserProgress(payload).catch(() => {});
+  }, 1500);
+}
+
 function saveState() {
   try {
     // Nunca persistir leadsDatabase ni roles privilegiados en localStorage
@@ -432,6 +443,7 @@ function saveState() {
         : null
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(safeToPersist));
+    scheduleCloudProgressSave();
   } catch (e) {
     console.warn('Error guardando estado:', e);
   }
@@ -613,10 +625,11 @@ function checkAndRunDailyReset(refreshLiveUI = false) {
   const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
   const prevLabel = `Cierre ${state.lastActiveDate}`;
 
-  if (diffDays > 1) {
-    state.streak = 1;
+  // Racha compasiva: si faltó 1 día de pausa (diffDays <= 2) conserva su racha acumulada sin castigo
+  if (diffDays > 3) {
+    state.streak = Math.max(1, Number(state.streak) || 1);
   }
-  resetDailyBoardState({ incrementStreak: diffDays === 1, snapshotLabel: prevLabel });
+  resetDailyBoardState({ incrementStreak: diffDays <= 2, snapshotLabel: prevLabel });
 
   if (refreshLiveUI) {
     refreshAllDailyWidgetsUI();
@@ -678,6 +691,54 @@ async function syncCloudData(includeAdminCRM = false) {
   if (!cloud || !cloud.isConfigured()) return;
 
   try {
+    // Restaurar progreso personal del usuario desde la nube si tiene sesión activa
+    if (cloud.getSession()) {
+      const cloudProg = await cloud.fetchUserProgress();
+      if (cloudProg && cloudProg.progress_json) {
+        isApplyingCloudProgress = true;
+        const pj = cloudProg.progress_json;
+        state.xp = Math.max(Number(state.xp) || 0, Number(cloudProg.xp) || 50);
+        state.coins = Math.max(Number(state.coins) || 0, Number(cloudProg.coins) || 50);
+        state.streak = Math.max(Number(state.streak) || 1, Number(cloudProg.streak) || 1);
+        if (cloudProg.last_active_date) state.lastActiveDate = cloudProg.last_active_date;
+        if (pj.checks) state.checks = { ...state.checks, ...pj.checks };
+        if (pj.subChecks) {
+          state.subChecks = {
+            ...state.subChecks,
+            ...pj.subChecks,
+            impulseDays: { ...state.subChecks.impulseDays, ...(pj.subChecks.impulseDays || {}) },
+            habits7: { ...state.subChecks.habits7, ...(pj.subChecks.habits7 || {}) }
+          };
+        }
+        if (pj.inputs) state.inputs = { ...state.inputs, ...pj.inputs };
+        if (typeof pj.stepsGoal === 'number') state.stepsGoal = pj.stepsGoal;
+        if (typeof pj.currentSteps === 'number') state.currentSteps = pj.currentSteps;
+        if (typeof pj.stairsCount === 'number') state.stairsCount = pj.stairsCount;
+        if (typeof pj.visionKgText === 'string') state.visionKgText = pj.visionKgText;
+        if (typeof pj.futureVisionText === 'string') state.futureVisionText = pj.futureVisionText;
+        if (Array.isArray(pj.visionTraits)) state.visionTraits = pj.visionTraits;
+        if (pj.healthFlags) state.healthFlags = { ...state.healthFlags, ...pj.healthFlags };
+        if (Array.isArray(pj.dailySnapshots) && pj.dailySnapshots.length) state.dailySnapshots = pj.dailySnapshots;
+        if (Array.isArray(pj.weekendInventories) && pj.weekendInventories.length) state.weekendInventories = pj.weekendInventories;
+        if (Array.isArray(pj.releasedBurdens) && pj.releasedBurdens.length) state.releasedBurdens = pj.releasedBurdens;
+        if (Array.isArray(pj.victoriesWall) && pj.victoriesWall.length) state.victoriesWall = pj.victoriesWall;
+
+        const healthBanner = document.getElementById('health-adapted-banner');
+        if (healthBanner) {
+          const hf = state.healthFlags || {};
+          healthBanner.classList.toggle('hidden', !(hf.diabetes || hf.bp || hf.joints));
+        }
+
+        checkAndRunDailyReset(false);
+        renderVisionCard();
+        refreshAllDailyWidgetsUI();
+        isApplyingCloudProgress = false;
+      } else {
+        // Si es su primera vez con la tabla en la nube, subir su progreso actual
+        scheduleCloudProgressSave();
+      }
+    }
+
     const cloudEvents = await cloud.fetchWellnessEvents();
     if (Array.isArray(cloudEvents) && cloudEvents.length) {
       const joinedMap = new Map((state.wellnessEvents || []).map((e) => [e.id, !!e.joined]));
@@ -772,6 +833,33 @@ function initSecureAuth() {
   const activeUserEmailEl = document.getElementById('auth-active-user-email');
   const btnUserSignout = document.getElementById('btn-user-signout');
   const btnCloseAuth = document.getElementById('btn-close-auth-modal');
+  const privacyModal = document.getElementById('privacy-modal');
+  const btnOpenPrivacy = document.getElementById('btn-open-privacy-modal');
+  const btnClosePrivacy = document.getElementById('btn-close-privacy-modal');
+  const btnAcceptPrivacy = document.getElementById('btn-accept-close-privacy');
+
+  const syncHealthBannerUI = () => {
+    const banner = document.getElementById('health-adapted-banner');
+    if (!banner) return;
+    const hf = state.healthFlags || {};
+    const hasAny = !!(hf.diabetes || hf.bp || hf.joints);
+    banner.classList.toggle('hidden', !hasAny);
+  };
+  syncHealthBannerUI();
+
+  if (btnOpenPrivacy && privacyModal) {
+    btnOpenPrivacy.addEventListener('click', () => privacyModal.classList.remove('hidden'));
+  }
+  if (btnClosePrivacy && privacyModal) {
+    btnClosePrivacy.addEventListener('click', () => privacyModal.classList.add('hidden'));
+  }
+  if (btnAcceptPrivacy && privacyModal) {
+    btnAcceptPrivacy.addEventListener('click', () => {
+      const cb = document.getElementById('reg-privacy-consent');
+      if (cb) cb.checked = true;
+      privacyModal.classList.add('hidden');
+    });
+  }
 
   const syncAuthModalHeader = () => {
     const hasSession = !!window.MrMuevaseCloud?.getSession();
@@ -830,12 +918,21 @@ function initSecureAuth() {
 
     const name = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim().toLowerCase();
-    const phone = document.getElementById('reg-phone').value.trim();
+    const phone = document.getElementById('reg-phone').value.trim() || 'Opcional';
     const password = document.getElementById('reg-password').value;
     const confirmPwd = document.getElementById('reg-password-confirm').value;
     const profile = document.getElementById('reg-profile').value;
-    const goalKg = document.getElementById('reg-goal-kg').value.trim() || 'Sentirme pleno, delgado y feliz';
+    const goalKg = document.getElementById('reg-goal-kg').value.trim();
+    const privacyConsent = document.getElementById('reg-privacy-consent')?.checked;
+    const hfDiabetes = !!document.getElementById('health-q-diabetes')?.checked;
+    const hfBp = !!document.getElementById('health-q-bp')?.checked;
+    const hfJoints = !!document.getElementById('health-q-joints')?.checked;
 
+    if (!privacyConsent) {
+      regErr.textContent = '⚠️ Debes aceptar el Aviso de Privacidad y el Aviso Médico para continuar.';
+      regErr.classList.remove('hidden');
+      return;
+    }
     if (password.length < 8) {
       regErr.textContent = '⚠️ La contraseña debe tener al menos 8 caracteres.';
       regErr.classList.remove('hidden');
@@ -848,12 +945,23 @@ function initSecureAuth() {
     }
 
     try {
-      await window.MrMuevaseCloud.signUp({ name, email, phone, password, profileType: profile, goalKg });
+      await window.MrMuevaseCloud.signUp({
+        name,
+        email,
+        phone,
+        password,
+        profileType: profile,
+        goalKg: goalKg || 'Mi bienestar y hábitos diarios'
+      });
     } catch (cloudErr) {
       regErr.textContent = `❌ ${cloudErr.message}`;
       regErr.classList.remove('hidden');
       return;
     }
+
+    state.healthFlags = { diabetes: hfDiabetes, bp: hfBp, joints: hfJoints };
+    state.privacyAccepted = true;
+    syncHealthBannerUI();
 
     const newLead = {
       id: 'lead-' + Date.now(),
@@ -862,12 +970,12 @@ function initSecureAuth() {
       email,
       phone,
       profile,
-      goalKg,
+      goalKg: goalKg || 'Mi bienestar y hábitos diarios',
       stage: '🆕 Nuevo Ingreso'
     };
 
-    state.user = { name, email, profile, goalKg, role: 'member' };
-    state.visionKgText = `🎯 Meta: ${goalKg}`;
+    state.user = { name, email, profile, goalKg: goalKg || '', role: 'member' };
+    state.visionKgText = goalKg ? `🎯 ${goalKg}` : '';
     const vKg = document.getElementById('vision-kg-input');
     if (vKg) vKg.value = state.visionKgText;
 
@@ -1318,14 +1426,14 @@ function renderCoachSummary(mode = 'daily') {
         : 'Lenguaje (haz 60s de respiración 4s-4s-4s o declara tu manifiesto)';
 
     outEl.textContent =
-      `🤖 RESUMEN DEL DÍA — AGENTE MR. MUÉVASE\n` +
-      `Hola ${name}, así va tu partida hoy:\n\n` +
-      `🔋 Estado de Felicidad: ${pct}% — ${statusEmoji}\n` +
+      `📊 RESUMEN DEL DÍA — MR. MUÉVASE\n` +
+      `Hola ${name}, así va tu progreso hoy:\n\n` +
+      `🔋 Pila de Felicidad: ${pct}% — ${statusEmoji}\n` +
       `💪 Fisiología: ${fis}/5  |  🎯 Enfoque: ${enf}/6  |  💬 Lenguaje: ${len}/7\n` +
       `👟 Pasos NEAT: ${Number(state.currentSteps || 0).toLocaleString('es-MX')} / ${Number(state.stepsGoal || 3000).toLocaleString('es-MX')}\n` +
       `😴 Descanso registrado: ${state.inputs.sleepHours || 7.5} hrs (${state.inputs.sleepQuality || 'Bueno'})\n\n` +
-      `🎯 Recomendación inmediata de tu Coach:\n` +
-      `Tu oportunidad más rápida de subir tu Pila ahora mismo está en: ${weakest}.\n\n` +
+      `🎯 Sugerencia de siguiente paso de bebé:\n` +
+      `Tu oportunidad más sencilla para sumar hoy está en: ${weakest}.\n\n` +
       `Recuerda: ¡Felicidad = Progreso!`;
   } else {
     const snaps = state.dailySnapshots || [];
@@ -1501,7 +1609,7 @@ function initVisionMirror() {
   const btnStartRitual = document.getElementById('btn-start-ritual-30s');
   const ritualTimerEl = document.getElementById('ritual-timer-display');
 
-  kgInput.value = state.visionKgText || '🎯 Meta: -25 kg • Delgado y Feliz';
+  kgInput.value = state.visionKgText || '';
   visionInput.value = state.futureVisionText || '';
 
   if (state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl)) {
@@ -1604,8 +1712,8 @@ function renderVisionCard() {
   const badge = document.getElementById('vision-card-weight-badge');
   const quote = document.getElementById('vision-card-quote-text');
   const tagsBox = document.getElementById('vision-card-tags');
-  if (badge) badge.textContent = state.visionKgText || '🎯 Meta: -25 kg';
-  if (quote) quote.textContent = `“${state.futureVisionText || 'Me veo ligero, sano y feliz.'}”`;
+  if (badge) badge.textContent = state.visionKgText || '🎯 Escribe tu propia intención personal';
+  if (quote) quote.textContent = `“${state.futureVisionText || 'Define cómo te gustaría sentirte: con más energía, descanso y paz.'}”`;
   if (tagsBox) {
     tagsBox.innerHTML = (state.visionTraits || []).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
   }
@@ -1755,6 +1863,7 @@ function syncCheckboxesFromState() {
 
 function updateScheduleCounters() {
   [
+    { selector: '#day1-starter-block input[type="checkbox"]', labelId: 'day1-prog-pill' },
     { selector: '.schedule-morning input[type="checkbox"]', labelId: 'sched-prog-morning' },
     { selector: '.schedule-day input[type="checkbox"]', labelId: 'sched-prog-day' },
     { selector: '.schedule-afternoon input[type="checkbox"]', labelId: 'sched-prog-afternoon' },
@@ -1781,18 +1890,24 @@ function syncScheduleClones() {
 
 function initScheduleModeSync() {
   const modeBtns = document.querySelectorAll('.mode-switch-btn[data-viewmode]');
+  const day1Block = document.getElementById('day1-starter-block');
   const pillarsGrid = document.querySelector('.pillars-three-columns');
   const scheduleGrid = document.getElementById('schedule-four-blocks');
+  const btnSwitchFull = document.getElementById('btn-switch-to-full-pillars');
   if (!pillarsGrid || !scheduleGrid) return;
 
   function setViewMode(mode) {
     modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.viewmode === mode));
-    pillarsGrid.classList.toggle('hidden', mode === 'schedule');
+    if (day1Block) day1Block.classList.toggle('hidden', mode !== 'day1');
+    pillarsGrid.classList.toggle('hidden', mode !== 'pillars');
     scheduleGrid.classList.toggle('hidden', mode !== 'schedule');
     localStorage.setItem('mr_muevase_view_mode', mode);
   }
 
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setViewMode(btn.dataset.viewmode)));
+  if (btnSwitchFull) {
+    btnSwitchFull.addEventListener('click', () => setViewMode('pillars'));
+  }
 
   document.querySelectorAll('.sync-pillar-check').forEach((clone) => {
     clone.addEventListener('change', () => {
@@ -1821,8 +1936,9 @@ function initScheduleModeSync() {
   });
 
   syncScheduleClones();
-  const savedMode = localStorage.getItem('mr_muevase_view_mode');
-  if (savedMode) setViewMode(savedMode);
+  // Por defecto, alguien nuevo inicia en Modo "Día 1" (solo 3 misiones) para no abrumarse
+  const savedMode = localStorage.getItem('mr_muevase_view_mode') || 'day1';
+  setViewMode(savedMode);
 }
 
 // =========================================================================
@@ -2238,18 +2354,18 @@ function updateBatteryUI() {
   pctText.textContent = `${pct}%`;
 
   if (pct < 35) {
-    statusPill.className = 'pill-tag tag-red';
-    statusPill.textContent = '🔴 ¡PON CUIDADO! PILA BAJA';
-    pctText.style.color = '#ffb4ab';
+    statusPill.className = 'pill-tag tag-turquoise';
+    statusPill.textContent = '🌱 INICIANDO TU DÍA — PASOS DE BEBÉ';
+    pctText.style.color = '#9cf0ff';
     lowBanner.classList.remove('hidden');
   } else if (pct < 75) {
     statusPill.className = 'pill-tag tag-yellow';
-    statusPill.textContent = '🟡 A LA MITAD — ¡SIGUE!';
+    statusPill.textContent = '🟡 EN IMPULSO — ¡MUY BIEN!';
     pctText.style.color = '#ffd028';
     lowBanner.classList.add('hidden');
   } else {
     statusPill.className = 'pill-tag tag-green';
-    statusPill.textContent = '🟢 ¡PILA LLENA!';
+    statusPill.textContent = '🟢 ¡PILA LLENA! FELICIDAD = PROGRESO';
     pctText.style.color = '#17b890';
     lowBanner.classList.add('hidden');
   }
