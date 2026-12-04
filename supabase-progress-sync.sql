@@ -1,0 +1,40 @@
+-- =========================================================================
+-- MR. MUÉVASE — SINCRONIZACIÓN DE PROGRESO EN LA NUBE (BLOQUE 2)
+-- Permite que los miembros conserven su XP, Monedas, Racha, Checks, Pasos
+-- e Inventarios aunque cambien de celular o inicien sesión en computadora.
+--
+-- Instrucciones:
+-- 1. Ve a Supabase -> SQL Editor -> New query (+)
+-- 2. Pega todo este archivo y presiona "Run"
+-- =========================================================================
+
+create table if not exists public.user_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  xp integer not null default 50 check (xp >= 0 and xp <= 1000000),
+  coins integer not null default 50 check (coins >= 0 and coins <= 1000000),
+  streak integer not null default 1 check (streak >= 1 and streak <= 10000),
+  last_active_date text not null default '' check (char_length(last_active_date) <= 20),
+  progress_json jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_progress enable row level security;
+
+drop policy if exists "Users read own progress" on public.user_progress;
+create policy "Users read own progress"
+  on public.user_progress for select
+  using (auth.uid() = user_id or public.is_admin());
+
+drop policy if exists "Users insert own progress" on public.user_progress;
+create policy "Users insert own progress"
+  on public.user_progress for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users update own progress" on public.user_progress;
+create policy "Users update own progress"
+  on public.user_progress for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+revoke all on public.user_progress from anon, authenticated;
+grant select, insert, update on public.user_progress to authenticated;
