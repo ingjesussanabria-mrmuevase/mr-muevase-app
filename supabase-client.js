@@ -254,6 +254,38 @@ window.MrMuevaseCloud = (function () {
     return resp.ok;
   }
 
+  // 8. SINCRONIZACIÓN DE PROGRESO DEL USUARIO ENTRE DISPOSITIVOS
+  async function fetchUserProgress() {
+    const session = await ensureValidSession();
+    if (!session?.user?.id) return null;
+    const resp = await fetch(
+      `${SUPABASE_URL}/rest/v1/user_progress?user_id=eq.${encodeURIComponent(session.user.id)}&select=*`,
+      { headers: await getHeaders(true) }
+    );
+    if (!resp.ok) return null;
+    const rows = await resp.json();
+    return rows[0] || null;
+  }
+
+  async function saveUserProgress({ xp, coins, streak, lastActiveDate, progressJson }) {
+    const session = await ensureValidSession();
+    if (!session?.user?.id) return false;
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/user_progress`, {
+      method: 'POST',
+      headers: { ...(await getHeaders(true)), Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        user_id: session.user.id,
+        xp: Math.max(0, Number(xp) || 0),
+        coins: Math.max(0, Number(coins) || 0),
+        streak: Math.max(1, Number(streak) || 1),
+        last_active_date: String(lastActiveDate || '').slice(0, 20),
+        progress_json: progressJson || {},
+        updated_at: new Date().toISOString()
+      })
+    });
+    return resp.ok;
+  }
+
   return {
     isConfigured,
     getSession,
@@ -269,6 +301,8 @@ window.MrMuevaseCloud = (function () {
     createWellnessEvent,
     fetchBlogPosts,
     createBlogPost,
-    deleteBlogPost
+    deleteBlogPost,
+    fetchUserProgress,
+    saveUserProgress
   };
 })();
