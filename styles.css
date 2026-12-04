@@ -1883,29 +1883,31 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ==========================================
-   8. MODALES: LOGIN SEGURO + ADMIN CRM
+   8. MODALES: LOGIN SEGURO + ADMIN CRM (MOBILE-SAFE, SIN CORTES)
    ========================================== */
 .modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(5, 8, 16, 0.82);
+  background: rgba(5, 8, 16, 0.86);
   backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 0.85rem;
+  padding: max(0.75rem, env(safe-area-inset-top, 0.75rem)) 0.75rem max(1.25rem, env(safe-area-inset-bottom, 1.25rem));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
-  padding: 1.35rem;
+  padding: 1.15rem;
   max-width: 520px;
   width: 100%;
-  max-height: 92vh;
-  overflow-y: auto;
+  margin: auto 0;
+  max-height: none;
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
 }
 
@@ -1920,7 +1922,7 @@ input:focus, select:focus, textarea:focus {
   background: var(--bg-lowest);
   padding: 0.3rem;
   border-radius: 11px;
-  margin: 0.75rem 0 1rem;
+  margin: 0.65rem 0 0.9rem;
 }
 
 .auth-tab-btn {
@@ -1941,7 +1943,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .form-group {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.7rem;
 }
 
 .form-group label {
@@ -1954,8 +1956,106 @@ input:focus, select:focus, textarea:focus {
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 0.6rem;
+}
+
+@media (min-width: 540px) {
+  .form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Aviso Médico, 3 Preguntas de Salud y Consentimiento LFPDPPP */
+.health-safety-box {
+  background: rgba(0, 227, 253, 0.07);
+  border: 1px solid rgba(0, 227, 253, 0.3);
+  border-radius: 11px;
+  padding: 0.75rem;
+  margin: 0.7rem 0;
+}
+
+.health-safety-box strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--cyan-light);
+  margin-bottom: 0.3rem;
+}
+
+.health-safety-box p {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+
+.health-q-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-main);
+  margin-bottom: 0.35rem;
+  cursor: pointer;
+}
+
+.health-q-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--cyan);
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.privacy-consent-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.65rem;
+  margin: 0.7rem 0;
+}
+
+.privacy-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--cyan-light);
+  text-decoration: underline;
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Banner Cálido Día 1 + Cuidado Médico Adaptado */
+.welcome-day1-banner {
+  background: linear-gradient(135deg, rgba(23, 184, 144, 0.18), rgba(0, 227, 253, 0.12));
+  border: 1px solid rgba(23, 184, 144, 0.45);
+  border-radius: var(--radius-lg);
+  padding: 0.95rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.health-banner-adapted {
+  background: rgba(239, 193, 18, 0.12);
+  border: 1px solid rgba(239, 193, 18, 0.45);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.78rem;
+  color: #ffe087;
+}
+
+.mode-toggle-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.day1-starter-card {
+  border-top: 4px solid var(--energy);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .security-badge-bar {
