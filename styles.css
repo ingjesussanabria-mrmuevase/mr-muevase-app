@@ -513,7 +513,10 @@ h1, h2, h3, h4, .brand-title, .centerpiece-equation, .battery-percent-big, .hud-
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  text-decoration: none;
 }
+
+#btn-open-plato-ruta { margin-top: 0.7rem; }
 
 .btn-secondary-sm, .btn-outline-sm, .btn-ghost-sm, .btn-ghost-xs {
   background: var(--bg-elevated);
@@ -1233,7 +1236,7 @@ textarea {
   color: var(--text-main);
   padding: 0.58rem 0.75rem;
   border-radius: 9px;
-  font-size: 0.84rem;
+  font-size: 1rem;
   font-family: inherit;
 }
 
@@ -2222,4 +2225,36 @@ input:focus, select:focus, textarea:focus {
     right: 1.5rem;
     transform: none;
   }
+  .day1-mode .rpg-arena-grid,
+  .day1-mode .sketch-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Señales de alto y confirmación médica */
+.safety-stop-box {
+  background: rgba(255, 113, 108, 0.1);
+  border: 1px solid rgba(255, 113, 108, 0.45);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  margin: 0.55rem 0 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #ffd6d3;
+}
+.safety-stop-box strong {
+  color: #ff9c97;
+}
+.health-doctor-confirm {
+  margin-top: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 208, 40, 0.12);
+  border: 1px solid rgba(255, 208, 40, 0.5);
+  color: #fff3c4;
+}
+
+/* Modo Día 1 despejado: oculta Jefe, Misión Relámpago y Espejo del Futuro */
+.day1-mode .day1-hide {
+  display: none !important;
 }
