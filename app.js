@@ -53,7 +53,7 @@ const SHOP_REWARDS = [
 
 const MANIFESTO_TOPICS = {
   poder: '“¡Hoy será un día increíble! ¡Siempre me va bien! ¡Soy poderoso, tengo disciplina y todo conspira a mi favor!”',
-  salud: '“¡Mi cuerpo sana, se desinflama y recupera su peso ideal con amor! Hoy elijo comida real y movimiento alegre.”',
+  salud: '“¡Cuido mi cuerpo con respeto, paciencia y cariño! Hoy elijo comida real y movimiento a mi propio ritmo.”',
   dinero: '“¡Hoy abro las puertas a la abundancia económica! Mi energía alta crea oportunidades y prosperidad.”',
   pareja: '“¡Doy y recibo amor sano y sincero! Empiezo amándome a mí mismo y atraigo relaciones llenas de paz.”',
   exito: '“¡Hoy avanzo con enfoque total en mis proyectos! Donde pongo mi disciplina, cosecho grandes resultados.”'
@@ -67,7 +67,7 @@ const INITIAL_WELLNESS_EVENTS = [
     location: 'TikTok Live @mr_muevase (Sábado descanso)',
     category: 'Live Entrenamiento',
     desc: 'Entrenamiento adaptado en comunidad de Lunes a Viernes y Domingos a las 19:30 hrs (hora CDMX). ¡Solo descansamos los sábados!',
-    attendees: 185,
+    attendees: 0,
     joined: false
   },
   {
@@ -77,7 +77,7 @@ const INITIAL_WELLNESS_EVENTS = [
     location: 'Salida Comunitaria 3K / 5K (Pasos de Bebé)',
     category: 'Caminata Grupal',
     desc: 'Salida sabatina matutina adaptada para todos los niveles (Grado I, II, III y familias). ¡A caminar, convivir y sumar pasos NEAT juntos!',
-    attendees: 48,
+    attendees: 0,
     joined: false
   },
   {
@@ -87,17 +87,17 @@ const INITIAL_WELLNESS_EVENTS = [
     location: 'Salida Comunitaria 3K / 5K (Pasos de Bebé)',
     category: 'Caminata Grupal',
     desc: '¿No pudiste en la mañana? Únete a la salida sabatina de las 17:00 hrs para cerrar el sábado en movimiento y comunidad.',
-    attendees: 36,
+    attendees: 0,
     joined: false
   },
   {
     id: 'evt-proximos-wellness',
-    title: '🧘‍♂️ Meditación y Convivencia Sin Azúcar (Próximos)',
+    title: '🧘‍♂️ Meditación y Convivencia Saludable (Próximos)',
     date: 'Aviso en Vivo • Próximamente',
     location: 'Notificación Oficial de la Comunidad',
     category: 'Wellness & Comunidad',
     desc: 'Las fechas especiales de meditación guiada y comidas/convivencias saludables se notificarán directamente aquí en la app para toda la tribu.',
-    attendees: 64,
+    attendees: 0,
     joined: false
   }
 ];
@@ -147,8 +147,8 @@ const defaultState = {
   visionTraits: ['⚡ Más Energía', '😁 Orgullo y Paz'],
   activeManifestTopic: 'poder',
   stepsGoal: 3000,
-  currentSteps: 1500,
-  stairsCount: 2,
+  currentSteps: 0,
+  stairsCount: 0,
   checks: {
     fis_postura: false,
     fis_rutina_yt: false,
@@ -174,18 +174,18 @@ const defaultState = {
     ruleNoUltra: false,
     manifestMorning: false,
     manifestNight: false,
-    impulseDays: { L: true, M: false, X: false, J: false, V: false, S: false, D: false },
-    habits7: { 1: true, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false }
+    impulseDays: { L: false, M: false, X: false, J: false, V: false, S: false, D: false },
+    habits7: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false }
   },
   inputs: {
     fisEjercicio: '',
     fisExtra: '',
-    goalShortText: 'Caminar 3,000 pasos diarios y cero refrescos',
-    goalShortPct: 40,
-    goalMediumText: 'Bajar mis primeros 12 kg y dominar 5K pasos',
-    goalMediumPct: 25,
-    goalLongText: 'Vivir en mi peso ideal para siempre',
-    goalLongPct: 15,
+    goalShortText: '',
+    goalShortPct: 0,
+    goalMediumText: '',
+    goalMediumPct: 0,
+    goalLongText: '',
+    goalLongPct: 0,
     enfImpulsoMinimo: '',
     enfTerminacion: '',
     enfReflexion: '',
@@ -205,17 +205,10 @@ const defaultState = {
     sleepHours: 7.5,
     sleepQuality: 'Excelente'
   },
-  releasedBurdens: ['Perdoné mis intentos pasados y empecé desde el amor.'],
-  victoriesWall: ['Elegí entrar a Mr. Muévase y dar mi primer paso de bebé.'],
+  releasedBurdens: [],
+  victoriesWall: [],
   blogPosts: INITIAL_BLOG_POSTS,
-  weekendInventories: [
-    {
-      date: 'Semana Inicial • Comunidad Mr. Muévase',
-      wins: 'Tomé la decisión de cambiar mi vida y empecé con pasos de bebé.',
-      improve: 'Subir 500 pasos más cada día y preparar agua natural.',
-      weightNote: 'Primeros cambios en desinflamación y mucha esperanza.'
-    }
-  ],
+  weekendInventories: [],
   dailySnapshots: []
 };
 
@@ -625,9 +618,10 @@ function checkAndRunDailyReset(refreshLiveUI = false) {
   const diffDays = Math.round((currDate - prevDate) / (1000 * 60 * 60 * 24));
   const prevLabel = `Cierre ${state.lastActiveDate}`;
 
-  // Racha compasiva: si faltó 1 día de pausa (diffDays <= 2) conserva su racha acumulada sin castigo
-  if (diffDays > 3) {
-    state.streak = Math.max(1, Number(state.streak) || 1);
+  // Racha honesta y compasiva: 1 día de gracia (diffDays <= 2); si pasaron más de 2 días, reinicia a Día 1 sin perder XP ni medallas
+  const streakWasReset = diffDays > 2;
+  if (streakWasReset) {
+    state.streak = 1;
   }
   resetDailyBoardState({ incrementStreak: diffDays <= 2, snapshotLabel: prevLabel });
 
@@ -636,7 +630,11 @@ function checkAndRunDailyReset(refreshLiveUI = false) {
   }
 
   setTimeout(() => {
-    showToast(`🌅 ¡Nuevo día en Mr. Muévase! Tu Pila inició en 0% para tu nueva partida (Racha: 🔥 ${state.streak}d).`);
+    if (streakWasReset) {
+      showToast('🌅 ¡Qué gusto tenerte de vuelta! Hoy empezamos una nueva racha desde Día 1 (tu XP y medallas siguen intactas).');
+    } else {
+      showToast(`🌅 ¡Nuevo día en Mr. Muévase! Tu Pila inició en 0% para tu nueva partida (Racha: 🔥 ${state.streak}d).`);
+    }
   }, 400);
 }
 
@@ -681,6 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCoachSummaryAgent();
   initBlog();
   initHistoryAndInventory();
+  initPlatoRutaBridge();
   updateBatteryUI();
   renderArcadeView();
   syncCloudData(false);
@@ -847,6 +846,20 @@ function initSecureAuth() {
   };
   syncHealthBannerUI();
 
+  const healthCheckIds = ['health-q-diabetes', 'health-q-bp', 'health-q-joints'];
+  const doctorConfirmWrap = document.getElementById('health-doctor-confirm-wrap');
+  const doctorConfirmInput = document.getElementById('health-doctor-confirm');
+  const syncDoctorConfirmVisibility = () => {
+    const anyChecked = healthCheckIds.some((id) => document.getElementById(id)?.checked);
+    if (doctorConfirmWrap) doctorConfirmWrap.classList.toggle('hidden', !anyChecked);
+    if (doctorConfirmInput && !anyChecked) doctorConfirmInput.checked = false;
+  };
+  healthCheckIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', syncDoctorConfirmVisibility);
+  });
+  syncDoctorConfirmVisibility();
+
   if (btnOpenPrivacy && privacyModal) {
     btnOpenPrivacy.addEventListener('click', () => privacyModal.classList.remove('hidden'));
   }
@@ -927,7 +940,14 @@ function initSecureAuth() {
     const hfDiabetes = !!document.getElementById('health-q-diabetes')?.checked;
     const hfBp = !!document.getElementById('health-q-bp')?.checked;
     const hfJoints = !!document.getElementById('health-q-joints')?.checked;
+    const anyHealthCondition = hfDiabetes || hfBp || hfJoints;
+    const doctorConfirmed = !!document.getElementById('health-doctor-confirm')?.checked;
 
+    if (anyHealthCondition && !doctorConfirmed) {
+      regErr.textContent = '⚠️ Al marcar una condición de salud, confirma primero que lo comentarás con tu médico o nutriólogo.';
+      regErr.classList.remove('hidden');
+      return;
+    }
     if (!privacyConsent) {
       regErr.textContent = '⚠️ Debes aceptar el Aviso de Privacidad y el Aviso Médico para continuar.';
       regErr.classList.remove('hidden');
@@ -962,6 +982,20 @@ function initSecureAuth() {
     state.healthFlags = { diabetes: hfDiabetes, bp: hfBp, joints: hfJoints };
     state.privacyAccepted = true;
     syncHealthBannerUI();
+
+  const healthCheckIds = ['health-q-diabetes', 'health-q-bp', 'health-q-joints'];
+  const doctorConfirmWrap = document.getElementById('health-doctor-confirm-wrap');
+  const doctorConfirmInput = document.getElementById('health-doctor-confirm');
+  const syncDoctorConfirmVisibility = () => {
+    const anyChecked = healthCheckIds.some((id) => document.getElementById(id)?.checked);
+    if (doctorConfirmWrap) doctorConfirmWrap.classList.toggle('hidden', !anyChecked);
+    if (doctorConfirmInput && !anyChecked) doctorConfirmInput.checked = false;
+  };
+  healthCheckIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', syncDoctorConfirmVisibility);
+  });
+  syncDoctorConfirmVisibility();
 
     const newLead = {
       id: 'lead-' + Date.now(),
@@ -1075,9 +1109,8 @@ function initAdminCRMPanel() {
       showToast('🔒 Acceso restringido exclusivamente a cuentas Admin verificadas.');
       return;
     }
-    document.getElementById('admin-owner-email').value = state.adminConfig.ownerEmail || '';
-    document.getElementById('admin-owner-whatsapp').value = state.adminConfig.ownerWhatsapp || '';
-    document.getElementById('admin-webhook-url').value = state.adminConfig.webhookUrl || '';
+    const waInput = document.getElementById('admin-owner-whatsapp');
+    if (waInput) waInput.value = state.adminConfig.ownerWhatsapp || '';
     modal.classList.remove('hidden');
     await syncCloudData(true);
     renderCRMLeadsTable();
@@ -1094,14 +1127,10 @@ function initAdminCRMPanel() {
   });
 
   btnSaveCfg.addEventListener('click', () => {
-    const webhookVal = document.getElementById('admin-webhook-url').value.trim();
-    if (webhookVal && !isValidHttpsUrl(webhookVal)) {
-      showToast('⚠️ El Webhook debe empezar con https:// por seguridad.');
-      return;
-    }
-    state.adminConfig.ownerEmail = document.getElementById('admin-owner-email').value.trim();
-    state.adminConfig.ownerWhatsapp = document.getElementById('admin-owner-whatsapp').value.replace(/\D/g, '');
-    state.adminConfig.webhookUrl = webhookVal;
+    const waInput = document.getElementById('admin-owner-whatsapp');
+    state.adminConfig.ownerEmail = '';
+    state.adminConfig.webhookUrl = '';
+    state.adminConfig.ownerWhatsapp = waInput ? waInput.value.replace(/\D/g, '') : '';
     saveState();
     showToast('✅ Configuración Admin CRM guardada.');
   });
@@ -1193,10 +1222,10 @@ function renderCRMLeadsTable() {
         msg = `¡Hola ${firstName}! 🔥 Soy Jesús Sanabria (Mr. Muévase). ¡Bienvenido(a) a la comunidad más grande del mundo! Vi que tu meta es: "${lead.goalKg}". Recuerda: Felicidad = Progreso. ¿Ya hiciste tu Posición de Poder hoy?`;
         lead.stage = '👋 Bienvenida Enviada';
       } else if (seq === 'day3') {
-        msg = `¡Hola ${firstName}! ⚡ ¿Cómo vas en tu Día 3 en Mr. Muévase? Recuerda ir con pasos de bebé (cero azúcar, cero ultraprocesados y tus pasos NEAT). ¡Cuéntame cómo va tu Pila de Felicidad hoy!`;
+        msg = `¡Hola ${firstName}! ⚡ ¿Cómo vas en tu Día 3 en Mr. Muévase? Recuerda ir con pasos de bebé (comida real a tu ritmo y tus pasos NEAT). ¡Cuéntame cómo va tu Pila de Felicidad hoy!`;
         lead.stage = '📅 En Seguimiento';
       } else {
-        msg = `¡Hola ${firstName}! 🏆 Llegó el momento del Resumen Semanal en Mr. Muévase. Entra a la pestaña "Coach IA" de la app para ver tu resumen, llena tu Inventario de Fin de Semana y súmate a nuestra próxima salida grupal Wellness. ¡Vamos con todo!`;
+        msg = `¡Hola ${firstName}! 🏆 Llegó el momento del Resumen Semanal en Mr. Muévase. Entra a la pestaña "Mi Resumen" de la app para ver tu avance, llena tu Inventario de Fin de Semana y súmate a nuestra próxima salida grupal Wellness. ¡Vamos con todo!`;
         lead.stage = '⭐ Miembro Activo';
       }
 
@@ -1213,39 +1242,9 @@ function renderCRMLeadsTable() {
   });
 }
 
-async function notifyOwnerOfNewLead(lead) {
-  const now = Date.now();
-  if (now - lastExternalSubmitAt < 60000) return; // Cooldown anti-spam de 60s
-  lastExternalSubmitAt = now;
-
-  if (state.adminConfig.ownerEmail) {
-    try {
-      await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(state.adminConfig.ownerEmail)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: `🔥 Nuevo ingreso Mr. Muévase CRM: ${lead.name}`,
-          Nombre: lead.name,
-          Correo: lead.email,
-          WhatsApp: lead.phone,
-          Perfil: lead.profile,
-          Meta: lead.goalKg,
-          Fecha: lead.date
-        })
-      });
-    } catch {}
-  }
-
-  if (state.adminConfig.webhookUrl && isValidHttpsUrl(state.adminConfig.webhookUrl)) {
-    try {
-      await fetch(state.adminConfig.webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(lead)
-      });
-    } catch {}
-  }
+async function notifyOwnerOfNewLead() {
+  // Desactivado por privacidad (LFPDPPP): todos los registros se guardan únicamente en Supabase.
+  return;
 }
 
 function exportLeadsToCSV() {
@@ -1328,7 +1327,7 @@ function renderWellnessEvents() {
       <p style="font-size:0.8rem;color:var(--text-muted)">${escapeHtml(ev.desc)}</p>
       <div class="event-meta-row">
         <span>📍 ${escapeHtml(ev.location)}</span>
-        <span>👥 <strong>${Number(ev.attendees) || 0}</strong> asistentes confirmados</span>
+        <span>${Number(ev.attendees) > 0 ? `👥 <strong>${Number(ev.attendees)}</strong> confirmados` : '👥 Comunidad abierta'}</span>
       </div>
       <div class="event-actions-row">
         <button type="button" class="btn-primary event-rsvp-btn ${ev.joined ? 'joined' : ''}" data-evt-id="${escapeHtml(ev.id)}" style="padding:0.55rem 0.85rem">
@@ -1531,7 +1530,7 @@ function renderArcadeView() {
     const totalChecks = Object.values(state.checks).filter(Boolean).length;
     const trophies = [
       { icon: '🦸‍♂️', title: 'Pecho de Acero', desc: 'Posición de Poder completada.', earned: !!state.checks.fis_postura },
-      { icon: '🛡️', title: 'Destructor del Azúcar', desc: 'Cero Azúcar y Cero Ultraprocesados.', earned: !!state.checks.len_alimentos },
+      { icon: '🥗', title: 'Alimentación Consciente', desc: 'Comida real y plan a tu ritmo.', earned: !!state.checks.len_alimentos },
       { icon: '👟', title: 'Caminante Imparable', desc: 'NEAT diario activado.', earned: !!state.checks.fis_neat },
       { icon: '🧘‍♂️', title: 'Maestro Zen', desc: 'Meditación 60s completada.', earned: !!state.checks.len_meditar },
       { icon: '🗓️', title: 'Alma de Tribu', desc: 'Confirmar asistencia a un Evento Wellness.', earned: (state.wellnessEvents || []).some((e) => e.joined) },
@@ -1749,7 +1748,7 @@ function initChecklistsAndInputs() {
       state.checks.len_alimentos = true;
       syncCheckboxesFromState();
       launchConfetti();
-      awardXPAndCoins(35, 15, '🛡️ ¡Escudo Cero Azúcar activado!');
+      awardXPAndCoins(35, 15, '🥗 ¡Alimentación Consciente completada!');
       return;
     }
     saveState();
@@ -1803,14 +1802,14 @@ function initChecklistsAndInputs() {
   bindGoalSlider('goal-range-long', 'pct-label-long', 'goalLongPct');
 
   document.getElementById('btn-quick-boost').addEventListener('click', () => {
-    state.checks.fis_postura = true;
-    state.checks.len_manifestar = true;
-    state.checks.len_gratitud = true;
-    state.subChecks.manifestMorning = true;
-    document.getElementById('manifest-morning').checked = true;
-    syncCheckboxesFromState();
-    launchConfetti();
-    awardXPAndCoins(75, 25, '⚡ ¡Combo Recarga Rápida activado!');
+    const targetBlock =
+      document.getElementById('day1-starter-block') && !document.getElementById('day1-starter-block').classList.contains('hidden')
+        ? document.getElementById('day1-starter-block')
+        : document.getElementById('pillar-fisiologia');
+    if (targetBlock) {
+      targetBlock.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    showToast('🌱 ¡Listo! Completa tu primera misión y márcala para ganar tus primeros +25 XP reales.');
   });
 
   document.getElementById('btn-enable-reminders').addEventListener('click', () => {
@@ -1896,8 +1895,10 @@ function initScheduleModeSync() {
   const btnSwitchFull = document.getElementById('btn-switch-to-full-pillars');
   if (!pillarsGrid || !scheduleGrid) return;
 
+  const dashboardTab = document.getElementById('tab-dashboard');
   function setViewMode(mode) {
     modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.viewmode === mode));
+    if (dashboardTab) dashboardTab.classList.toggle('day1-mode', mode === 'day1');
     if (day1Block) day1Block.classList.toggle('hidden', mode !== 'day1');
     pillarsGrid.classList.toggle('hidden', mode !== 'pillars');
     scheduleGrid.classList.toggle('hidden', mode !== 'schedule');
@@ -2564,6 +2565,63 @@ function renderBlogFeed() {
 // =========================================================================
 // 13. INVENTARIO SEMANAL Y PARTIDAS GUARDADAS
 // =========================================================================
+function initPlatoRutaBridge() {
+  let platoWindow = null;
+  const button = document.getElementById('btn-open-plato-ruta');
+  if (button) {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      platoWindow = window.open(button.href, 'plato-de-ruta');
+      if (!platoWindow) window.location.href = button.href;
+    });
+  }
+
+  const applyPlatoDay = (data) => {
+    if (!data || data.type !== 'mr-muevase-plato-dia' || data.source !== 'plato-de-ruta') return false;
+    if (data.date !== getLocalDateKey() || data.noSugar !== true || data.realFood !== true || data.moved !== true) return false;
+    if (state.platoRutaAwardDate === data.date) return true;
+    const fresh = !state.checks.len_alimentos;
+    state.checks.len_alimentos = true;
+    state.subChecks.ruleNoSugar = true;
+    state.subChecks.ruleNoUltra = true;
+    state.platoRutaAwardDate = data.date;
+    const sugar = document.getElementById('rule-no-sugar');
+    const ultra = document.getElementById('rule-no-ultra');
+    if (sugar) sugar.checked = true;
+    if (ultra) ultra.checked = true;
+    syncCheckboxesFromState();
+    if (fresh) {
+      launchConfetti();
+      awardXPAndCoins(35, 15, '🍽️ Plato de Ruta cerrado');
+    } else {
+      saveState();
+      updateBatteryUI();
+      showToast('Plato de Ruta quedó anclado a tu alimentación de hoy.');
+    }
+    return true;
+  };
+
+  window.addEventListener('message', (event) => {
+    const fromChild = platoWindow && event.source === platoWindow;
+    const sameOrigin = event.origin === window.location.origin && event.origin !== 'null';
+    if (!fromChild && !sameOrigin) return;
+    if (!applyPlatoDay(event.data) || !fromChild) return;
+    platoWindow.postMessage({ type: 'mr-muevase-plato-ok', date: getLocalDateKey() }, '*');
+  });
+
+  const pullInbox = () => {
+    try {
+      const raw = localStorage.getItem('mr_muevase_plato_inbox_v1');
+      if (!raw) return;
+      applyPlatoDay(JSON.parse(raw));
+    } catch (error) {
+      /* Si el teléfono no comparte almacenamiento, el ancla sigue por el mensaje de la ventana. */
+    }
+  };
+  pullInbox();
+  window.addEventListener('focus', pullInbox);
+}
+
 function initHistoryAndInventory() {
   document.getElementById('weekend-inventory-form').addEventListener('submit', (e) => {
     e.preventDefault();
