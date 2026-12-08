@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://dswpqnzgsnryegwbwakm.supabase.co https://formsubmit.co https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://dswpqnzgsnryegwbwakm.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;" />
   <title>Mr. Muévase RPG | Felicidad = Progreso</title>
   <meta name="description" content="Comunidad Mr. Muévase por Jesús Sanabria. App móvil RPG, Eventos Wellness, Coach de Resumen Diario/Semanal y CRM Comunitario." />
   <link rel="manifest" href="manifest.json" />
@@ -124,6 +124,12 @@
             <input type="checkbox" id="health-q-joints" />
             <span>3. Presento dolor en rodillas, espalda o alguna lesión articular.</span>
           </label>
+          <div id="health-doctor-confirm-wrap" class="health-doctor-confirm hidden">
+            <label class="health-q-check" style="margin-bottom:0">
+              <input type="checkbox" id="health-doctor-confirm" />
+              <span><strong>Confirmación de seguridad *:</strong> Entiendo que al tener alguna de estas condiciones debo consultar con mi médico o nutriólogo antes de cambiar mi alimentación, medicamentos o nivel de actividad física.</span>
+            </label>
+          </div>
         </div>
 
         <!-- CONSENTIMIENTO EXPRESO DE PRIVACIDAD (LFPDPPP MÉXICO) -->
@@ -247,7 +253,7 @@
         </div>
         <div class="battery-alert-actions">
           <button type="button" id="btn-quick-boost" class="btn-primary" style="padding:0.55rem">
-            <span class="material-symbols-outlined" style="font-size:18px">bolt</span> Inicio Rápido (+75 XP)
+            <span class="material-symbols-outlined" style="font-size:18px">play_arrow</span> Ir a mi Misión #1
           </button>
           <button type="button" id="btn-enable-reminders" class="btn-cyan" style="padding:0.55rem">
             <span class="material-symbols-outlined" style="font-size:18px">notifications_active</span> Recordatorios
@@ -277,7 +283,7 @@
         </article>
 
         <!-- Batalla contra el Jefe del Día -->
-        <article class="card rpg-boss-box" id="rpg-boss-box">
+        <article class="card rpg-boss-box day1-hide" id="rpg-boss-box">
           <div class="boss-header-row">
             <span class="boss-tag">⚔️ BATALLA DIARIA EN VIVO</span>
             <button type="button" id="btn-change-boss" class="btn-ghost-xs">🔄 Cambiar Jefe</button>
@@ -303,7 +309,7 @@
         </article>
 
         <!-- Mini-Juego: Misión Relámpago (60s) -->
-        <article class="card rpg-quest-roulette-box">
+        <article class="card rpg-quest-roulette-box day1-hide">
           <div class="roulette-top">
             <span class="pill-tag tag-turquoise">🎲 MISIÓN RELÁMPAGO (60s)</span>
             <span class="pill-tag tag-yellow">+50 XP • +20 🪙</span>
@@ -323,7 +329,7 @@
       <!-- 3. Espejo del Futuro + Pila Diaria de Felicidad (Con Switcher 3 Pilares / Paso a Paso) -->
       <div class="sketch-top-grid">
         <!-- Espejo del Futuro -->
-        <article class="card future-mirror-card">
+        <article class="card future-mirror-card day1-hide">
           <div class="card-header-row">
             <div>
               <span class="pill-tag tag-turquoise">✨ ENFOQUE VISUAL</span>
@@ -477,6 +483,10 @@
           </label>
         </div>
 
+        <div class="safety-stop-box">
+          <strong>🛑 Señal de alto durante el movimiento:</strong> Detente de inmediato y busca atención médica si sientes <strong>dolor o presión en el pecho, mareo, falta de aire inusual, palpitaciones fuertes o dolor agudo en articulaciones</strong>.
+        </div>
+
         <button type="button" id="btn-switch-to-full-pillars" class="btn-cyan">
           🏛️ ¿Listo para ver los 3 Pilares completos (18 hábitos)?
         </button>
@@ -493,7 +503,7 @@
               <span class="pillar-progress-pill" id="sched-prog-morning">0/5 listos</span>
             </div>
             <h2 class="pillar-title">🌅 Al Despertar</h2>
-            <p class="pillar-subtitle">Enciende tu Avatar y cambia tu química cerebral.</p>
+            <p class="pillar-subtitle">Enciende tu energía y empieza el día con intención.</p>
           </div>
           <div class="pillar-block">
             <label class="check-item-label">
@@ -534,12 +544,12 @@
               <span class="pillar-progress-pill" id="sched-prog-day">0/4 listos</span>
             </div>
             <h2 class="pillar-title">☀️ Durante el Día</h2>
-            <p class="pillar-subtitle">Cero azúcar, cero ultraprocesados y pasos NEAT.</p>
+            <p class="pillar-subtitle">Comida real, menos azúcar a tu ritmo y pasos NEAT.</p>
           </div>
           <div class="pillar-block">
             <label class="check-item-label">
               <input type="checkbox" class="sync-pillar-check" data-target-id="len_alimentos" />
-              <span class="check-text"><strong>6. Las 2 Reglas de Oro:</strong> CERO azúcar y CERO ultraprocesados <em class="xp-tag">+25 XP</em></span>
+              <span class="check-text"><strong>6. Alimentación Consciente:</strong> Menos azúcar / plan médico y comida real <em class="xp-tag">+25 XP</em></span>
             </label>
           </div>
           <div class="pillar-block">
@@ -657,7 +667,10 @@
               <span class="pillar-progress-pill" id="pill-prog-fis">0/5 listos</span>
             </div>
             <h2 class="pillar-title">💪 Fisiología</h2>
-            <p class="pillar-subtitle">Pecho orgulloso, posiciones de poder y movimiento constante.</p>
+            <p class="pillar-subtitle">Postura, movimiento adaptado y pasos a tu ritmo.</p>
+            <div class="safety-stop-box" style="margin-top:0.55rem">
+              <strong>🛑 Señal de alto:</strong> Detente de inmediato si sientes dolor de pecho, mareo, falta de aire inusual o dolor agudo.
+            </div>
           </div>
 
           <div class="pillar-block">
@@ -706,13 +719,13 @@
                 </div>
               </div>
               <div class="steps-numbers">
-                <strong id="current-steps-label">1,500</strong> / <span id="goal-steps-label">3,000</span> pasos
+                <strong id="current-steps-label">0</strong> / <span id="goal-steps-label">3,000</span> pasos
               </div>
-              <input type="range" id="steps-slider" min="0" max="3000" step="100" value="1500" />
+              <input type="range" id="steps-slider" min="0" max="3000" step="100" value="0" />
               <div class="steps-quick-btns">
                 <button type="button" class="btn-chip" data-add-steps="500">+500</button>
                 <button type="button" class="btn-chip" data-add-steps="1000">+1,000</button>
-                <button type="button" class="btn-chip" id="btn-add-stairs">🪜 (<span id="stairs-count">2</span>)</button>
+                <button type="button" class="btn-chip" id="btn-add-stairs">🪜 (<span id="stairs-count">0</span>)</button>
               </div>
             </div>
           </div>
@@ -748,19 +761,19 @@
             </label>
             <div class="goals-list">
               <div class="goal-item">
-                <div class="goal-top"><span>🌱 Corto Plazo</span><strong class="goal-pct-label" id="pct-label-short">40%</strong></div>
-                <input type="text" id="goal-text-short" class="input-compact" value="Caminar 3,000 pasos diarios y cero refrescos" />
-                <input type="range" id="goal-range-short" class="goal-slider" min="0" max="100" step="5" value="40" />
+                <div class="goal-top"><span>🌱 Corto Plazo</span><strong class="goal-pct-label" id="pct-label-short">0%</strong></div>
+                <input type="text" id="goal-text-short" class="input-compact" value="" placeholder="Ej. Caminar 10 min al día y tomar más agua natural" />
+                <input type="range" id="goal-range-short" class="goal-slider" min="0" max="100" step="5" value="0" />
               </div>
               <div class="goal-item">
-                <div class="goal-top"><span>🚀 Mediano Plazo</span><strong class="goal-pct-label" id="pct-label-medium">25%</strong></div>
-                <input type="text" id="goal-text-medium" class="input-compact" value="Bajar mis primeros 12 kg y dominar 5K pasos" />
-                <input type="range" id="goal-range-medium" class="goal-slider" min="0" max="100" step="5" value="25" />
+                <div class="goal-top"><span>🚀 Mediano Plazo</span><strong class="goal-pct-label" id="pct-label-medium">0%</strong></div>
+                <input type="text" id="goal-text-medium" class="input-compact" value="" placeholder="Ej. Mejorar mi energía y sostener mis hábitos 30 días" />
+                <input type="range" id="goal-range-medium" class="goal-slider" min="0" max="100" step="5" value="0" />
               </div>
               <div class="goal-item">
-                <div class="goal-top"><span>👑 Largo Plazo</span><strong class="goal-pct-label" id="pct-label-long">15%</strong></div>
-                <input type="text" id="goal-text-long" class="input-compact" value="Vivir en mi peso ideal para siempre" />
-                <input type="range" id="goal-range-long" class="goal-slider" min="0" max="100" step="5" value="15" />
+                <div class="goal-top"><span>👑 Largo Plazo</span><strong class="goal-pct-label" id="pct-label-long">0%</strong></div>
+                <input type="text" id="goal-text-long" class="input-compact" value="" placeholder="Ej. Disfrutar más salud, movilidad y paz conmigo mismo" />
+                <input type="range" id="goal-range-long" class="goal-slider" min="0" max="100" step="5" value="0" />
               </div>
             </div>
           </div>
@@ -789,7 +802,7 @@
               </label>
               <input type="text" id="input-enf-impulso-minimo" class="input-compact" placeholder="Ej. 15 min de caminata + agua natural" />
               <div class="week-dots" id="impulse-week-dots">
-                <button type="button" class="day-dot active" data-day="L">L</button>
+                <button type="button" class="day-dot" data-day="L">L</button>
                 <button type="button" class="day-dot" data-day="M">M</button>
                 <button type="button" class="day-dot" data-day="X">M</button>
                 <button type="button" class="day-dot" data-day="J">J</button>
@@ -838,12 +851,12 @@
           <div class="pillar-block">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <strong style="font-size:0.84rem">🔥 Los 7 Hábitos del Enfoque</strong>
-              <span class="pill-tag tag-purple" id="habits7-counter">1/7</span>
+              <span class="pill-tag tag-purple" id="habits7-counter">0/7</span>
             </div>
             <div class="habits-accordion">
               <div class="habit-card-item">
                 <div class="habit-card-top">
-                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="1" checked /> <strong>1. Preséntate (Nueva vida)</strong></label>
+                  <label class="habit-check-wrap"><input type="checkbox" class="habit7-check" data-h="1" /> <strong>1. Preséntate (Nueva vida)</strong></label>
                   <button type="button" class="habit-expand-btn" data-expand="1">Abrir ▾</button>
                 </div>
                 <div class="habit-card-body hidden" id="habit-body-1"><input type="text" id="habit-input-1" class="input-compact" placeholder="Soy [Nombre] y empiezo una nueva vida." /></div>
@@ -933,6 +946,8 @@
               <label class="rule-card"><input type="checkbox" id="rule-no-sugar" /> <span>💧 Menos azúcar / Plan médico</span></label>
               <label class="rule-card"><input type="checkbox" id="rule-no-ultra" /> <span>🥗 Comida real y sencilla</span></label>
             </div>
+            <a id="btn-open-plato-ruta" class="btn-cyan" href="../Alimentaci%C3%B3n%20con%20macros/index.html">🍽️ Plato de Ruta: qué comer en el turno</a>
+            <p class="card-helper">Elige la comida del turno, muévete y cierra el día. El check regresa a este hábito.</p>
           </div>
 
           <div class="pillar-block">
@@ -1049,7 +1064,7 @@
             <span>Pila Hoy</span>
           </div>
           <div class="coach-metric-tile">
-            <strong id="coach-metric-steps">1,500</strong>
+            <strong id="coach-metric-steps">0</strong>
             <span>Pasos NEAT</span>
           </div>
           <div class="coach-metric-tile">
@@ -1118,8 +1133,8 @@
           <div class="world-node" data-world="2">
             <div class="world-icon">🛡️</div>
             <span class="world-num">MUNDO 2 (300+ XP)</span>
-            <h4>Fortaleza Cero Azúcar</h4>
-            <p>2 Reglas de Oro + Posición de Poder.</p>
+            <h4>Fortaleza Comida Real</h4>
+            <p>Alimentación consciente + Posición de Poder.</p>
           </div>
           <div class="world-node" data-world="3">
             <div class="world-icon">⚡</div>
@@ -1238,12 +1253,13 @@
         </div>
         <button type="button" id="btn-close-privacy-modal" class="btn-secondary-sm">✖ Cerrar</button>
       </div>
-      <div style="font-size:0.78rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.65rem;line-height:1.55">
-        <p><strong>1. Responsable:</strong> Jesús Sanabria (comunidad <strong>Mr. Muévase</strong>), con correo de contacto <strong>ingjesussanabria@gmail.com</strong>.</p>
-        <p><strong>2. Datos recabados:</strong> Nombre, correo electrónico (para tu acceso), teléfono/WhatsApp (opcional) y, únicamente si decides compartirlos, tu punto de partida, intención personal y respuestas de autocuidado (datos sensibles de salud).</p>
-        <p><strong>3. Finalidad:</strong> Crear tu cuenta en la app, adaptar tu experiencia de hábitos y, solo si nos das tu consentimiento y teléfono, compartirte avisos de eventos comunitarios wellness. <strong>Nunca vendemos ni compartimos tus datos con terceros.</strong></p>
-        <p><strong>4. Derechos ARCO:</strong> Puedes solicitar en cualquier momento el Acceso, Rectificación, Cancelación u Oposición (eliminación total de tu cuenta y datos) escribiendo a <strong>ingjesussanabria@gmail.com</strong>.</p>
-        <p><strong>5. Aviso Médico:</strong> Mr. Muévase es una comunidad de motivación y registro de hábitos saludables; <strong>no ofrece diagnóstico, tratamiento ni prescripción médica o nutricional</strong>. Si vives con diabetes (especialmente usando insulina o hipoglucemiantes), hipertensión, enfermedad cardíaca o lesiones, consulta siempre a tu médico y nutriólogo antes de modificar tu alimentación o actividad física.</p>
+      <div style="font-size:0.82rem;color:var(--text-muted);display:flex;flex-direction:column;gap:0.65rem;line-height:1.55">
+        <p><strong>1. Responsable y Domicilio:</strong> Jesús Sanabria (comunidad <strong>Mr. Muévase</strong>), con domicilio para oír y recibir notificaciones en Ciudad de México, México (domicilio completo disponible previa solicitud al correo <strong>ingjesussanabria@gmail.com</strong>).</p>
+        <p><strong>2. Datos recabados:</strong> Nombre, correo electrónico (para tu acceso), teléfono/WhatsApp (opcional) y, únicamente si decides compartirlos, tu punto de partida, intención personal y respuestas de autocuidado (datos personales sensibles de salud).</p>
+        <p><strong>3. Finalidad y Encargados Tecnológicos:</strong> Crear tu cuenta, guardar tu progreso en la nube y adaptar tu experiencia de hábitos. No vendemos tus datos ni los transferimos a terceros con fines comerciales. Para operar la aplicación utilizamos infraestructura tecnológica en la nube (<strong>Supabase</strong> para base de datos y autenticación, y <strong>GitHub Pages</strong> para alojamiento web) bajo medidas de seguridad y control de acceso.</p>
+        <p><strong>4. Plazo de Conservación:</strong> Conservamos tus datos únicamente mientras mantengas activa tu cuenta o hasta que solicites su cancelación, tras lo cual serán eliminados de nuestra base de datos en un plazo máximo de 15 días hábiles.</p>
+        <p><strong>5. Derechos ARCO y Autoridad Garante:</strong> Puedes ejercer tus derechos de Acceso, Rectificación, Cancelación u Oposición (o revocar tu consentimiento) escribiendo a <strong>ingjesussanabria@gmail.com</strong>. Si consideras que tu derecho a la protección de datos personales ha sido vulnerado, tienes derecho a acudir ante el <strong>INAI</strong> (Instituto Nacional de Transparencia, Acceso a la Información y Protección de Datos Personales) o la autoridad garante competente en México (<em>home.inai.org.mx</em>).</p>
+        <p><strong>6. Aviso Médico y Señales de Alto:</strong> Mr. Muévase es una comunidad de motivación y registro de hábitos saludables; <strong>no ofrece diagnóstico, tratamiento ni prescripción médica o nutricional</strong>. Si vives con diabetes (especialmente usando insulina o hipoglucemiantes), hipertensión, enfermedad cardíaca o lesiones, consulta siempre a tu médico y nutriólogo antes de modificar tu alimentación o actividad física. Detente de inmediato si durante cualquier actividad sientes dolor de pecho, mareo, falta de aire inusual o dolor agudo.</p>
       </div>
       <button type="button" id="btn-accept-close-privacy" class="btn-primary" style="margin-top:1rem">✅ Entendido</button>
     </div>
@@ -1304,22 +1320,15 @@
           </div>
         </div>
 
-        <!-- Configuración de Recepción Externa -->
+        <!-- Configuración de Recepción Externa (Desactivada por Privacidad — Solo Supabase) -->
         <div style="background:var(--bg-elevated);padding:0.8rem;border-radius:12px;border:1px solid var(--border-subtle);margin-bottom:0.9rem">
-          <strong style="font-size:0.84rem;display:block;margin-bottom:0.5rem">📡 Recepción Automática de Nuevos Ingresos (Anti-Spam Protegido)</strong>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="admin-owner-email">📩 Tu Correo Admin (FormSubmit):</label>
-              <input type="email" id="admin-owner-email" placeholder="jesus@mrmuevase.com" />
-            </div>
-            <div class="form-group">
-              <label for="admin-owner-whatsapp">📱 Tu WhatsApp Admin (con código país):</label>
-              <input type="text" id="admin-owner-whatsapp" placeholder="5215512345678" />
-            </div>
-          </div>
+          <strong style="font-size:0.84rem;display:block;margin-bottom:0.35rem">🔒 Privacidad Activa: Almacenamiento Exclusivo en Supabase</strong>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin-bottom:0.6rem">
+            Por cumplimiento con el Aviso de Privacidad (LFPDPPP), los envíos automáticos a servicios externos (FormSubmit y Webhooks) están desactivados. Todos tus registros viven de forma segura únicamente en Supabase.
+          </p>
           <div class="form-group">
-            <label for="admin-webhook-url">📊 Webhook HTTPS (Supabase Edge Function / Google Sheets):</label>
-            <input type="url" id="admin-webhook-url" placeholder="https://..." />
+            <label for="admin-owner-whatsapp">📱 Tu WhatsApp Admin (solo referencia local):</label>
+            <input type="text" id="admin-owner-whatsapp" placeholder="5215512345678" />
           </div>
           <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
             <button type="button" id="btn-save-admin-config" class="btn-primary" style="width:auto;padding:0.5rem 0.9rem">💾 Guardar Config</button>
