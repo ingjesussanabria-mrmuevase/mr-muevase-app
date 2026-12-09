@@ -423,19 +423,16 @@ function buildCloudProgressPayload() {
     victoriesWall: (state.victoriesWall || []).slice(0, 15)
   };
 
-  const hasValidPhoto = state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl);
-  if (hasValidPhoto && state.photoDataUrl.length <= 14000) {
-    progressJson.photoDataUrl = state.photoDataUrl;
-  }
-
   // Garantizar que progress_json siempre quede por debajo del límite de 32 KB en Supabase
+  // (la foto de compromiso se guarda aparte en la columna commitment_photo)
   const byteSize = (obj) => new TextEncoder().encode(JSON.stringify(obj)).length;
   if (byteSize(progressJson) > 30000) {
     progressJson.dailySnapshots = progressJson.dailySnapshots.slice(0, 10);
     progressJson.weekendInventories = progressJson.weekendInventories.slice(0, 8);
   }
-  if (byteSize(progressJson) > 30000 && progressJson.photoDataUrl) {
-    delete progressJson.photoDataUrl;
+  if (byteSize(progressJson) > 30000) {
+    progressJson.dailySnapshots = progressJson.dailySnapshots.slice(0, 5);
+    progressJson.weekendInventories = progressJson.weekendInventories.slice(0, 4);
   }
 
   return {
@@ -780,7 +777,7 @@ async function syncCloudData(includeAdminCRM = false) {
           state.streak = Number(cloudProg.streak) || 1;
         }
 
-        if (cloudIsNewer || !localDate || cloudDate === localDate) {
+        if (cloudIsNewer || !localDate) {
           if (pj.checks) state.checks = { ...state.checks, ...pj.checks };
           if (pj.subChecks) {
             state.subChecks = {
@@ -792,12 +789,41 @@ async function syncCloudData(includeAdminCRM = false) {
           }
           if (typeof pj.currentSteps === 'number') state.currentSteps = pj.currentSteps;
           if (typeof pj.stairsCount === 'number') state.stairsCount = pj.stairsCount;
+        } else if (cloudDate === localDate) {
+          // Mismo día en dos dispositivos: combinar checks (OR) y conservar el mayor avance de pasos/escaleras
+          if (pj.checks) {
+            Object.keys(state.checks).forEach((k) => {
+              state.checks[k] = Boolean(state.checks[k] || pj.checks[k]);
+            });
+          }
+          if (pj.subChecks) {
+            state.subChecks.ruleNoSugar = Boolean(state.subChecks.ruleNoSugar || pj.subChecks.ruleNoSugar);
+            state.subChecks.ruleNoUltra = Boolean(state.subChecks.ruleNoUltra || pj.subChecks.ruleNoUltra);
+            state.subChecks.manifestMorning = Boolean(state.subChecks.manifestMorning || pj.subChecks.manifestMorning);
+            state.subChecks.manifestNight = Boolean(state.subChecks.manifestNight || pj.subChecks.manifestNight);
+            if (pj.subChecks.impulseDays) {
+              Object.keys(state.subChecks.impulseDays).forEach((d) => {
+                state.subChecks.impulseDays[d] = Boolean(state.subChecks.impulseDays[d] || pj.subChecks.impulseDays[d]);
+              });
+            }
+            if (pj.subChecks.habits7) {
+              Object.keys(state.subChecks.habits7).forEach((h) => {
+                state.subChecks.habits7[h] = Boolean(state.subChecks.habits7[h] || pj.subChecks.habits7[h]);
+              });
+            }
+          }
+          if (typeof pj.currentSteps === 'number') state.currentSteps = Math.max(Number(state.currentSteps) || 0, pj.currentSteps);
+          if (typeof pj.stairsCount === 'number') state.stairsCount = Math.max(Number(state.stairsCount) || 0, pj.stairsCount);
         }
         if (pj.inputs) state.inputs = { ...state.inputs, ...pj.inputs };
         if (typeof pj.stepsGoal === 'number') state.stepsGoal = pj.stepsGoal;
-        if (typeof pj.photoDataUrl === 'string' && isSafeImageDataUrl(pj.photoDataUrl)) {
-          state.photoDataUrl = pj.photoDataUrl;
-          renderCurrentPhoto(pj.photoDataUrl);
+        const cloudPhoto =
+          (typeof cloudProg.commitment_photo === 'string' && isSafeImageDataUrl(cloudProg.commitment_photo) && cloudProg.commitment_photo) ||
+          (typeof pj.photoDataUrl === 'string' && isSafeImageDataUrl(pj.photoDataUrl) && pj.photoDataUrl) ||
+          '';
+        if (cloudPhoto) {
+          state.photoDataUrl = cloudPhoto;
+          renderCurrentPhoto(cloudPhoto);
         }
         if (typeof pj.visionKgText === 'string') state.visionKgText = pj.visionKgText;
         if (typeof pj.futureVisionText === 'string') state.futureVisionText = pj.futureVisionText;
@@ -1175,9 +1201,11 @@ async function performFullSignOut() {
   renderCRMLeadsTable();
   renderBlogFeed();
   showToast(
-    savedOk
-      ? '🚪 Progreso guardado en la nube, sesión cerrada y datos locales limpiados.'
-      : '🚪 Sesión cerrada y datos locales limpiados (los últimos cambios sin conexión no pudieron subirse).'
+    !hadSession
+      ? '🚪 Datos locales limpiados en este dispositivo.'
+      : savedOk
+        ? '🚪 Progreso guardado en la nube, sesión cerrada y datos locales limpiados.'
+        : '🚪 Sesión cerrada y datos locales limpiados (los últimos cambios sin conexión no pudieron subirse).'
   );
 }
 
@@ -1718,11 +1746,14 @@ function initVisionMirror() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const safeDataUrl = await compressImageToSafeDataUrl(file, 240, 0.62, 12000);
+      const safeDataUrl = await compressImageToSafeDataUrl(file, 260, 0.65, 18000);
       if (!isSafeImageDataUrl(safeDataUrl)) throw new Error('Imagen inválida');
       state.photoDataUrl = safeDataUrl;
       saveState();
       renderCurrentPhoto(safeDataUrl);
+      if (window.MrMuevaseCloud?.getSession()) {
+        window.MrMuevaseCloud.saveCommitmentPhoto(safeDataUrl).catch(() => {});
+      }
       awardXPAndCoins(25, 10, '📸 ¡Foto de compromiso guardada!');
     } catch (err) {
       showToast(`⚠️ ${err.message}`);
