@@ -1,5 +1,5 @@
 // Mr. Muévase PWA Service Worker — Offline-First para activos estáticos
-const CACHE_NAME = 'mr-muevase-static-v10';
+const CACHE_NAME = 'mr-muevase-static-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
