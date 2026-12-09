@@ -286,6 +286,22 @@ window.MrMuevaseCloud = (function () {
     return resp.ok;
   }
 
+  async function saveCommitmentPhoto(photoDataUrl) {
+    const session = await ensureValidSession();
+    if (!session?.user?.id) return false;
+    if (typeof photoDataUrl !== 'string' || !photoDataUrl) return false;
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/user_progress`, {
+      method: 'POST',
+      headers: { ...(await getHeaders(true)), Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        user_id: session.user.id,
+        commitment_photo: photoDataUrl,
+        updated_at: new Date().toISOString()
+      })
+    });
+    return resp.ok;
+  }
+
   return {
     isConfigured,
     getSession,
@@ -303,6 +319,7 @@ window.MrMuevaseCloud = (function () {
     createBlogPost,
     deleteBlogPost,
     fetchUserProgress,
-    saveUserProgress
+    saveUserProgress,
+    saveCommitmentPhoto
   };
 })();
