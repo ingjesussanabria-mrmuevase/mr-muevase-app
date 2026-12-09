@@ -679,7 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCoachSummaryAgent();
   initBlog();
   initHistoryAndInventory();
-  initPlatoRutaBridge();
+  initPWAAndAccessibility();
   updateBatteryUI();
   renderArcadeView();
   syncCloudData(false);
@@ -1813,11 +1813,19 @@ function initChecklistsAndInputs() {
     showToast('🌱 ¡Listo! Completa tu primera misión y márcala para ganar tus primeros +25 XP reales.');
   });
 
-  document.getElementById('btn-enable-reminders').addEventListener('click', () => {
-    if ('Notification' in window) {
-      Notification.requestPermission().then((perm) => {
-        showToast(perm === 'granted' ? '🔔 Alertas activadas en tu navegador.' : '🔔 Alertas visuales activas.');
-      });
+  document.getElementById('btn-enable-reminders').addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      showToast('🔔 Alertas visuales activas dentro de la app.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      localStorage.setItem('mr_muevase_reminders_enabled', '1');
+      showLocalReminderNotification(
+        '🌅 Recordatorios Mr. Muévase activos',
+        'Te recordaremos con cariño dar tu paso de bebé diario cada vez que regreses.'
+      );
+      showToast('🔔 ¡Recordatorios activados! Te avisaremos con cariño cuando entres.');
     } else {
       showToast('🔔 Alertas visuales activas dentro de la app.');
     }
@@ -2285,7 +2293,7 @@ function updateBatteryUI() {
   const xp = Number(state.xp) || 0;
   document.getElementById('hud-xp-value').textContent = xp.toLocaleString('es-MX');
   document.getElementById('hud-coins-value').textContent = Number(state.coins || 0).toLocaleString('es-MX');
-  document.getElementById('hud-battery-pct').textContent = `${pct}%`;
+  document.getElementById('hud-battery-pct').textContent = isDay1Mode ? `${day1Done}/3` : `${pct}%`;
 
   const lvlBadge = document.getElementById('user-level-badge');
   const lvlChip = document.getElementById('hero-level-chip');
@@ -2357,7 +2365,7 @@ function updateBatteryUI() {
   const pctText = document.getElementById('battery-percent-text');
   const statusPill = document.getElementById('battery-status-pill');
   const lowBanner = document.getElementById('low-battery-banner');
-  pctText.textContent = `${pct}%`;
+  pctText.textContent = isDay1Mode ? `${day1Done}/3` : `${pct}%`;
 
   if (pct < 35) {
     statusPill.className = 'pill-tag tag-turquoise';
@@ -2568,65 +2576,76 @@ function renderBlogFeed() {
 }
 
 // =========================================================================
-// 13. INVENTARIO SEMANAL Y PARTIDAS GUARDADAS
+// 13. PWA OFFLINE, RECORDATORIOS Y ACCESIBILIDAD (TECLADO / ESCAPE)
 // =========================================================================
-function initPlatoRutaBridge() {
-  let platoWindow = null;
-  const button = document.getElementById('btn-open-plato-ruta');
-  if (button) {
-    button.addEventListener('click', (event) => {
-      event.preventDefault();
-      platoWindow = window.open(button.href, 'plato-de-ruta');
-      if (!platoWindow) window.location.href = button.href;
-    });
-  }
-
-  const applyPlatoDay = (data) => {
-    if (!data || data.type !== 'mr-muevase-plato-dia' || data.source !== 'plato-de-ruta') return false;
-    if (data.date !== getLocalDateKey() || data.noSugar !== true || data.realFood !== true || data.moved !== true) return false;
-    if (state.platoRutaAwardDate === data.date) return true;
-    const fresh = !state.checks.len_alimentos;
-    state.checks.len_alimentos = true;
-    state.subChecks.ruleNoSugar = true;
-    state.subChecks.ruleNoUltra = true;
-    state.platoRutaAwardDate = data.date;
-    const sugar = document.getElementById('rule-no-sugar');
-    const ultra = document.getElementById('rule-no-ultra');
-    if (sugar) sugar.checked = true;
-    if (ultra) ultra.checked = true;
-    syncCheckboxesFromState();
-    if (fresh) {
-      launchConfetti();
-      awardXPAndCoins(35, 15, '🍽️ Plato de Ruta cerrado');
+async function showLocalReminderNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg && reg.showNotification) {
+      await reg.showNotification(title, {
+        body,
+        icon: './logo-muevase.webp',
+        badge: './logo-muevase.webp',
+        tag: 'mr-muevase-daily-reminder'
+      });
     } else {
-      saveState();
-      updateBatteryUI();
-      showToast('Plato de Ruta quedó anclado a tu alimentación de hoy.');
+      new Notification(title, { body, icon: './logo-muevase.webp' });
     }
-    return true;
-  };
-
-  window.addEventListener('message', (event) => {
-    const fromChild = platoWindow && event.source === platoWindow;
-    const sameOrigin = event.origin === window.location.origin && event.origin !== 'null';
-    if (!fromChild && !sameOrigin) return;
-    if (!applyPlatoDay(event.data) || !fromChild) return;
-    platoWindow.postMessage({ type: 'mr-muevase-plato-ok', date: getLocalDateKey() }, '*');
-  });
-
-  const pullInbox = () => {
-    try {
-      const raw = localStorage.getItem('mr_muevase_plato_inbox_v1');
-      if (!raw) return;
-      applyPlatoDay(JSON.parse(raw));
-    } catch (error) {
-      /* Si el teléfono no comparte almacenamiento, el ancla sigue por el mensaje de la ventana. */
-    }
-  };
-  pullInbox();
-  window.addEventListener('focus', pullInbox);
+  } catch {}
 }
 
+function initPWAAndAccessibility() {
+  // Registrar Service Worker para funcionamiento sin internet (PWA)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Aviso suave cuando se pierde o recupera conexión
+  window.addEventListener('offline', () => {
+    showToast('📡 Sin conexión: tu progreso se guarda localmente y se sincronizará al volver el internet.');
+  });
+  window.addEventListener('online', () => {
+    showToast('✅ Conexión recuperada. Sincronizando tu progreso con la nube...');
+    scheduleCloudProgressSave();
+    syncCloudData(false);
+  });
+
+  // Recordatorio local diario si el usuario activó notificaciones y aún no marca misiones hoy
+  if (localStorage.getItem('mr_muevase_reminders_enabled') === '1' && 'Notification' in window && Notification.permission === 'granted') {
+    const todayKey = getLocalDateKey();
+    const lastReminded = localStorage.getItem('mr_muevase_last_reminder_date');
+    const doneCount = Object.values(state.checks || {}).filter(Boolean).length;
+    if (lastReminded !== todayKey && doneCount === 0) {
+      localStorage.setItem('mr_muevase_last_reminder_date', todayKey);
+      setTimeout(() => {
+        showLocalReminderNotification(
+          '🌱 Mr. Muévase — Tu paso de bebé de hoy',
+          'Con 1 sola misión suave ya enciendes tu día. ¡Felicidad = Progreso!'
+        );
+      }, 4000);
+    }
+  }
+
+  // Accesibilidad: cerrar modales abiertos con la tecla Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    ['privacy-modal', 'vision-ritual-modal', 'admin-crm-modal'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+      }
+    });
+    const authModal = document.getElementById('auth-modal');
+    if (authModal && !authModal.classList.contains('hidden') && (window.MrMuevaseCloud?.getSession() || state.user)) {
+      authModal.classList.add('hidden');
+    }
+  });
+}
+
+// =========================================================================
+// 14. INVENTARIO SEMANAL Y PARTIDAS GUARDADAS
+// =========================================================================
 function initHistoryAndInventory() {
   document.getElementById('weekend-inventory-form').addEventListener('submit', (e) => {
     e.preventDefault();
