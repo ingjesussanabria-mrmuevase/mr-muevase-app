@@ -313,7 +313,7 @@ function recordAuthAttempt(scope, success) {
 
 let crmLeadsMemory = []; // Leads CRM estrictamente en memoria RAM (nunca en localStorage)
 
-function compressImageToSafeDataUrl(file, maxWidth = 640) {
+function compressImageToSafeDataUrl(file, maxWidth = 640, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
@@ -334,7 +334,7 @@ function compressImageToSafeDataUrl(file, maxWidth = 640) {
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const outUrl = canvas.toDataURL('image/webp', 0.82);
+        const outUrl = canvas.toDataURL('image/webp', quality);
         resolve(outUrl);
       };
       img.onerror = () => reject(new Error('No se pudo procesar la imagen.'));
@@ -390,33 +390,55 @@ function loadState() {
 let cloudProgressSaveTimer = null;
 let isApplyingCloudProgress = false;
 
+function buildCloudProgressPayload() {
+  const safePhoto =
+    state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl) && state.photoDataUrl.length <= 16000
+      ? state.photoDataUrl
+      : '';
+  return {
+    xp: Number(state.xp) || 50,
+    coins: Number(state.coins) || 50,
+    streak: Number(state.streak) || 1,
+    lastActiveDate: state.lastActiveDate || getLocalDateKey(),
+    progressJson: {
+      checks: state.checks,
+      subChecks: state.subChecks,
+      inputs: state.inputs,
+      stepsGoal: state.stepsGoal,
+      currentSteps: state.currentSteps,
+      stairsCount: state.stairsCount,
+      photoDataUrl: safePhoto,
+      visionKgText: state.visionKgText,
+      futureVisionText: state.futureVisionText,
+      visionTraits: state.visionTraits,
+      healthFlags: state.healthFlags,
+      dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
+      weekendInventories: (state.weekendInventories || []).slice(0, 20),
+      releasedBurdens: (state.releasedBurdens || []).slice(0, 15),
+      victoriesWall: (state.victoriesWall || []).slice(0, 15)
+    }
+  };
+}
+
+async function flushCloudProgressSaveNow() {
+  if (cloudProgressSaveTimer) {
+    clearTimeout(cloudProgressSaveTimer);
+    cloudProgressSaveTimer = null;
+  }
+  if (isApplyingCloudProgress || !window.MrMuevaseCloud?.getSession()) return false;
+  try {
+    return await window.MrMuevaseCloud.saveUserProgress(buildCloudProgressPayload());
+  } catch {
+    return false;
+  }
+}
+
 function scheduleCloudProgressSave() {
   if (isApplyingCloudProgress || !window.MrMuevaseCloud?.getSession()) return;
   if (cloudProgressSaveTimer) clearTimeout(cloudProgressSaveTimer);
   cloudProgressSaveTimer = setTimeout(() => {
-    const payload = {
-      xp: Number(state.xp) || 50,
-      coins: Number(state.coins) || 50,
-      streak: Number(state.streak) || 1,
-      lastActiveDate: state.lastActiveDate || getLocalDateKey(),
-      progressJson: {
-        checks: state.checks,
-        subChecks: state.subChecks,
-        inputs: state.inputs,
-        stepsGoal: state.stepsGoal,
-        currentSteps: state.currentSteps,
-        stairsCount: state.stairsCount,
-        visionKgText: state.visionKgText,
-        futureVisionText: state.futureVisionText,
-        visionTraits: state.visionTraits,
-        healthFlags: state.healthFlags,
-        dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
-        weekendInventories: (state.weekendInventories || []).slice(0, 20),
-        releasedBurdens: (state.releasedBurdens || []).slice(0, 15),
-        victoriesWall: (state.victoriesWall || []).slice(0, 15)
-      }
-    };
-    window.MrMuevaseCloud.saveUserProgress(payload).catch(() => {});
+    cloudProgressSaveTimer = null;
+    window.MrMuevaseCloud.saveUserProgress(buildCloudProgressPayload()).catch(() => {});
   }, 1500);
 }
 
@@ -600,8 +622,26 @@ function refreshAllDailyWidgetsUI() {
   updateUserHeaderUI();
   updateBatteryUI();
   renderHistoryLists();
+  renderBurdensAndVictoriesUI();
   renderCoachSummary(currentCoachMode);
   renderArcadeView();
+}
+
+function renderBurdensAndVictoriesUI() {
+  const burdensBox = document.getElementById('released-burdens-list');
+  if (burdensBox) {
+    burdensBox.innerHTML = (state.releasedBurdens || [])
+      .slice(0, 3)
+      .map((x) => `<div class="mini-tag-item">🕊️ ${escapeHtml(x)}</div>`)
+      .join('');
+  }
+  const victoriesBox = document.getElementById('victories-wall-list');
+  if (victoriesBox) {
+    victoriesBox.innerHTML = (state.victoriesWall || [])
+      .slice(0, 3)
+      .map((v) => `<div class="mini-tag-item">🌟 ${escapeHtml(v)}</div>`)
+      .join('');
+  }
 }
 
 function checkAndRunDailyReset(refreshLiveUI = false) {
@@ -728,6 +768,10 @@ async function syncCloudData(includeAdminCRM = false) {
         }
         if (pj.inputs) state.inputs = { ...state.inputs, ...pj.inputs };
         if (typeof pj.stepsGoal === 'number') state.stepsGoal = pj.stepsGoal;
+        if (typeof pj.photoDataUrl === 'string' && isSafeImageDataUrl(pj.photoDataUrl)) {
+          state.photoDataUrl = pj.photoDataUrl;
+          renderCurrentPhoto(pj.photoDataUrl);
+        }
         if (typeof pj.visionKgText === 'string') state.visionKgText = pj.visionKgText;
         if (typeof pj.futureVisionText === 'string') state.futureVisionText = pj.futureVisionText;
         if (Array.isArray(pj.visionTraits)) state.visionTraits = pj.visionTraits;
@@ -1069,6 +1113,8 @@ function initSecureAuth() {
 }
 
 async function performFullSignOut() {
+  // Sincronizar de inmediato cualquier cambio pendiente en la nube antes de cerrar sesión y limpiar localStorage
+  await flushCloudProgressSaveNow();
   await window.MrMuevaseCloud.signOut();
   crmLeadsMemory = [];
   isVerifiedCloudAdmin = false;
@@ -1078,6 +1124,10 @@ async function performFullSignOut() {
     localStorage.removeItem('mr_muevase_app_state_v3');
   } catch {}
   state = structuredClone(defaultState);
+  const photoPreview = document.getElementById('current-photo-preview');
+  if (photoPreview) {
+    photoPreview.innerHTML = `<div class="photo-placeholder"><span class="material-symbols-outlined" style="font-size:28px;color:var(--primary)">add_a_photo</span><span>Sube tu foto</span></div>`;
+  }
   const healthBanner = document.getElementById('health-adapted-banner');
   if (healthBanner) healthBanner.classList.add('hidden');
   renderVisionCard();
@@ -1088,7 +1138,7 @@ async function performFullSignOut() {
   if (adminModal) adminModal.classList.add('hidden');
   renderCRMLeadsTable();
   renderBlogFeed();
-  showToast('🚪 Sesión cerrada y datos locales limpiados con seguridad.');
+  showToast('🚪 Progreso guardado en la nube, sesión cerrada y datos locales limpiados.');
 }
 
 // =========================================================================
@@ -1628,7 +1678,7 @@ function initVisionMirror() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const safeDataUrl = await compressImageToSafeDataUrl(file, 520);
+      const safeDataUrl = await compressImageToSafeDataUrl(file, 260, 0.65);
       if (!isSafeImageDataUrl(safeDataUrl)) throw new Error('Imagen inválida');
       state.photoDataUrl = safeDataUrl;
       saveState();
