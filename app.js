@@ -696,23 +696,38 @@ async function syncCloudData(includeAdminCRM = false) {
       if (cloudProg && cloudProg.progress_json) {
         isApplyingCloudProgress = true;
         const pj = cloudProg.progress_json;
+        const localDate = state.lastActiveDate || '';
+        const cloudDate = cloudProg.last_active_date || '';
+        const cloudChecksCount = pj.checks ? Object.values(pj.checks).filter(Boolean).length : 0;
+        const localChecksCount = Object.values(state.checks || {}).filter(Boolean).length;
+        const cloudIsNewer = !!cloudDate && (!localDate || cloudDate > localDate);
+        const sameDayCloudHasProgress = !!cloudDate && cloudDate === localDate && localChecksCount === 0 && cloudChecksCount > 0;
+
         state.xp = Math.max(Number(state.xp) || 0, Number(cloudProg.xp) || 50);
         state.coins = Math.max(Number(state.coins) || 0, Number(cloudProg.coins) || 50);
-        state.streak = Math.max(Number(state.streak) || 1, Number(cloudProg.streak) || 1);
-        if (cloudProg.last_active_date) state.lastActiveDate = cloudProg.last_active_date;
-        if (pj.checks) state.checks = { ...state.checks, ...pj.checks };
-        if (pj.subChecks) {
-          state.subChecks = {
-            ...state.subChecks,
-            ...pj.subChecks,
-            impulseDays: { ...state.subChecks.impulseDays, ...(pj.subChecks.impulseDays || {}) },
-            habits7: { ...state.subChecks.habits7, ...(pj.subChecks.habits7 || {}) }
-          };
+
+        if (cloudIsNewer) {
+          state.streak = Number(cloudProg.streak) || 1;
+          state.lastActiveDate = cloudDate;
+        } else if (sameDayCloudHasProgress) {
+          state.streak = Number(cloudProg.streak) || 1;
+        }
+
+        if (cloudIsNewer || !localDate || cloudDate === localDate) {
+          if (pj.checks) state.checks = { ...state.checks, ...pj.checks };
+          if (pj.subChecks) {
+            state.subChecks = {
+              ...state.subChecks,
+              ...pj.subChecks,
+              impulseDays: { ...state.subChecks.impulseDays, ...(pj.subChecks.impulseDays || {}) },
+              habits7: { ...state.subChecks.habits7, ...(pj.subChecks.habits7 || {}) }
+            };
+          }
+          if (typeof pj.currentSteps === 'number') state.currentSteps = pj.currentSteps;
+          if (typeof pj.stairsCount === 'number') state.stairsCount = pj.stairsCount;
         }
         if (pj.inputs) state.inputs = { ...state.inputs, ...pj.inputs };
         if (typeof pj.stepsGoal === 'number') state.stepsGoal = pj.stepsGoal;
-        if (typeof pj.currentSteps === 'number') state.currentSteps = pj.currentSteps;
-        if (typeof pj.stairsCount === 'number') state.stairsCount = pj.stairsCount;
         if (typeof pj.visionKgText === 'string') state.visionKgText = pj.visionKgText;
         if (typeof pj.futureVisionText === 'string') state.futureVisionText = pj.futureVisionText;
         if (Array.isArray(pj.visionTraits)) state.visionTraits = pj.visionTraits;
@@ -983,20 +998,6 @@ function initSecureAuth() {
     state.privacyAccepted = true;
     syncHealthBannerUI();
 
-  const healthCheckIds = ['health-q-diabetes', 'health-q-bp', 'health-q-joints'];
-  const doctorConfirmWrap = document.getElementById('health-doctor-confirm-wrap');
-  const doctorConfirmInput = document.getElementById('health-doctor-confirm');
-  const syncDoctorConfirmVisibility = () => {
-    const anyChecked = healthCheckIds.some((id) => document.getElementById(id)?.checked);
-    if (doctorConfirmWrap) doctorConfirmWrap.classList.toggle('hidden', !anyChecked);
-    if (doctorConfirmInput && !anyChecked) doctorConfirmInput.checked = false;
-  };
-  healthCheckIds.forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', syncDoctorConfirmVisibility);
-  });
-  syncDoctorConfirmVisibility();
-
     const newLead = {
       id: 'lead-' + Date.now(),
       date: new Date().toLocaleDateString('es-MX'),
@@ -1219,7 +1220,7 @@ function renderCRMLeadsTable() {
       let msg = '';
 
       if (seq === 'welcome') {
-        msg = `¡Hola ${firstName}! 🔥 Soy Jesús Sanabria (Mr. Muévase). ¡Bienvenido(a) a la comunidad más grande del mundo! Vi que tu meta es: "${lead.goalKg}". Recuerda: Felicidad = Progreso. ¿Ya hiciste tu Posición de Poder hoy?`;
+        msg = `¡Hola ${firstName}! 🔥 Soy Jesús Sanabria (Mr. Muévase). ¡Bienvenido(a) a la comunidad Mr. Muévase! Vi que tu intención es: "${lead.goalKg}". Recuerda: Felicidad = Progreso. ¿Ya hiciste tu Posición de Poder hoy?`;
         lead.stage = '👋 Bienvenida Enviada';
       } else if (seq === 'day3') {
         msg = `¡Hola ${firstName}! ⚡ ¿Cómo vas en tu Día 3 en Mr. Muévase? Recuerda ir con pasos de bebé (comida real a tu ritmo y tus pasos NEAT). ¡Cuéntame cómo va tu Pila de Felicidad hoy!`;
@@ -1903,6 +1904,7 @@ function initScheduleModeSync() {
     pillarsGrid.classList.toggle('hidden', mode !== 'pillars');
     scheduleGrid.classList.toggle('hidden', mode !== 'schedule');
     localStorage.setItem('mr_muevase_view_mode', mode);
+    updateBatteryUI();
   }
 
   modeBtns.forEach((btn) => btn.addEventListener('click', () => setViewMode(btn.dataset.viewmode)));
@@ -2267,7 +2269,10 @@ function updateBatteryUI() {
   const enfScore = enfIds.filter((id) => state.checks[id]).length;
   const lenScore = lenIds.filter((id) => state.checks[id]).length;
   const totalDone = fisScore + enfScore + lenScore;
-  const pct = Math.round((totalDone / 18) * 100);
+
+  const isDay1Mode = !!document.getElementById('tab-dashboard')?.classList.contains('day1-mode');
+  const day1Done = ['fis_postura', 'enf_impulso', 'len_gratitud'].filter((id) => state.checks[id]).length;
+  const pct = isDay1Mode ? Math.round((day1Done / 3) * 100) : Math.round((totalDone / 18) * 100);
 
   document.getElementById('score-fisiologia').textContent = `${fisScore}/5`;
   document.getElementById('score-enfoque').textContent = `${enfScore}/6`;
@@ -2275,7 +2280,7 @@ function updateBatteryUI() {
   document.getElementById('pill-prog-fis').textContent = `${fisScore}/5 listos`;
   document.getElementById('pill-prog-enf').textContent = `${enfScore}/6 listos`;
   document.getElementById('pill-prog-len').textContent = `${lenScore}/7 listos`;
-  document.getElementById('total-checks-done-label').textContent = `${totalDone} de 18`;
+  document.getElementById('total-checks-done-label').textContent = isDay1Mode ? `${day1Done} de 3` : `${totalDone} de 18`;
 
   const xp = Number(state.xp) || 0;
   document.getElementById('hud-xp-value').textContent = xp.toLocaleString('es-MX');
