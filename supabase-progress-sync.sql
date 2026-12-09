@@ -23,7 +23,7 @@ alter table public.user_progress enable row level security;
 drop policy if exists "Users read own progress" on public.user_progress;
 create policy "Users read own progress"
   on public.user_progress for select
-  using (auth.uid() = user_id or public.is_admin());
+  using (auth.uid() = user_id);
 
 drop policy if exists "Users insert own progress" on public.user_progress;
 create policy "Users insert own progress"
