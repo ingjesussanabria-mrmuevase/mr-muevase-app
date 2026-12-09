@@ -51,3 +51,11 @@ alter table public.user_progress
 alter table public.user_progress
   drop constraint if exists chk_commitment_photo_size,
   add constraint chk_commitment_photo_size check (commitment_photo is null or octet_length(commitment_photo) <= 24576);
+
+-- Migrar cualquier foto previamente guardada dentro de progress_json hacia commitment_photo
+update public.user_progress
+set commitment_photo = progress_json->>'photoDataUrl'
+where commitment_photo is null
+  and progress_json ? 'photoDataUrl'
+  and length(coalesce(progress_json->>'photoDataUrl', '')) > 0
+  and octet_length(progress_json->>'photoDataUrl') <= 24576;
