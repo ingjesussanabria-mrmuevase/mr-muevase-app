@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
   <!-- CAPA DE EFECTOS DE VIDEOJUEGO -->
   <div id="celebration-fx-layer" class="celebration-fx-layer" aria-hidden="true"></div>
 
@@ -142,7 +143,7 @@
           </label>
         </div>
 
-        <p id="reg-error-msg" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
+        <p id="reg-error-msg" role="alert" aria-live="polite" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
 
         <button type="submit" class="btn-primary">
           🚀 Crear Cuenta y Empezar Mi Día 1
@@ -159,7 +160,7 @@
           <label for="login-password">Contraseña *</label>
           <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
         </div>
-        <p id="login-error-msg" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
+        <p id="login-error-msg" role="alert" aria-live="polite" style="color:#ffb4ab;font-size:0.78rem;margin-bottom:0.6rem" class="hidden"></p>
         <button type="submit" class="btn-primary">
           🔐 Entrar a Mi Tablero Mr. Muévase
         </button>
@@ -219,7 +220,7 @@
             <span class="streak-text"><span id="streak-count">1</span>d</span>
           </div>
           <div class="hud-stat-pill">
-            <span class="battery-hud-text">⚡ <span id="hud-battery-pct">0%</span></span>
+            <span class="battery-hud-text">⚡ <span id="hud-battery-pct">0/3</span></span>
           </div>
         </div>
       </div>
@@ -229,7 +230,7 @@
   <!-- =========================================================================
        CONTENIDO PRINCIPAL (MOBILE-FIRST STITCH + DESKTOP RESPONSIVE)
        ========================================================================= -->
-  <main class="app-container">
+  <main id="main-content" class="app-container" tabindex="-1">
 
     <!-- ==========================================================
          PESTAÑA 1: MISIÓN DIARIA (STITCH HEROIC QUEST + 3 PILARES)
@@ -394,10 +395,10 @@
         <article class="card happiness-battery-card">
           <div class="card-header-row">
             <div>
-              <span id="battery-status-pill" class="pill-tag tag-red">🔴 ¡PON CUIDADO!</span>
+              <span id="battery-status-pill" class="pill-tag tag-turquoise">🌱 INICIANDO TU DÍA — PASOS DE BEBÉ</span>
               <h2>Felicidad = Progreso</h2>
             </div>
-            <div class="battery-percent-big" id="battery-percent-text">0%</div>
+            <div class="battery-percent-big" id="battery-percent-text">0/3</div>
           </div>
           <p class="card-helper">
             Misiones de hoy: <strong id="total-checks-done-label" style="color:var(--cyan-light)">0 de 3</strong> completadas.
@@ -419,7 +420,7 @@
             <div class="battery-cap"></div>
           </div>
 
-          <div class="pillars-mini-grid">
+          <div class="pillars-mini-grid day1-hide">
             <div class="pillar-mini-stat">
               <span>💪 Fisiología</span>
               <strong id="score-fisiologia" style="color:var(--pillar-fis)">0/5</strong>
