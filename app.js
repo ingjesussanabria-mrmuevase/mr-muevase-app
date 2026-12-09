@@ -142,6 +142,7 @@ const defaultState = {
   lastActiveDate: '',
   streak: 1,
   photoDataUrl: '',
+  pendingPhotoSync: false,
   visionKgText: '',
   futureVisionText: '',
   visionTraits: ['⚡ Más Energía', '😁 Orgullo y Paz'],
@@ -406,15 +407,19 @@ let cloudProgressSaveTimer = null;
 let isApplyingCloudProgress = false;
 
 function buildCloudProgressPayload() {
+  const safeInputs = {};
+  Object.entries(state.inputs || {}).forEach(([k, v]) => {
+    safeInputs[k] = typeof v === 'string' ? v.slice(0, 500) : v;
+  });
   const progressJson = {
     checks: state.checks,
     subChecks: state.subChecks,
-    inputs: state.inputs,
+    inputs: safeInputs,
     stepsGoal: state.stepsGoal,
     currentSteps: state.currentSteps,
     stairsCount: state.stairsCount,
-    visionKgText: state.visionKgText,
-    futureVisionText: state.futureVisionText,
+    visionKgText: String(state.visionKgText || '').slice(0, 140),
+    futureVisionText: String(state.futureVisionText || '').slice(0, 240),
     visionTraits: state.visionTraits,
     healthFlags: state.healthFlags,
     dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
@@ -444,6 +449,30 @@ function buildCloudProgressPayload() {
   };
 }
 
+async function trySyncCommitmentPhoto({ notifyOnFail = false } = {}) {
+  if (!state.pendingPhotoSync || !state.photoDataUrl || !isSafeImageDataUrl(state.photoDataUrl)) {
+    return true;
+  }
+  if (!window.MrMuevaseCloud?.getSession()) {
+    if (notifyOnFail) {
+      showToast('📸 Foto guardada en tu celular. Se subirá a la nube al iniciar sesión.');
+    }
+    return false;
+  }
+  try {
+    const ok = await window.MrMuevaseCloud.saveCommitmentPhoto(state.photoDataUrl);
+    if (ok) {
+      state.pendingPhotoSync = false;
+      saveState();
+      return true;
+    }
+  } catch {}
+  if (notifyOnFail) {
+    showToast('⚠️ Foto guardada en tu celular, pero sin conexión a la nube. Se reintentará automáticamente.');
+  }
+  return false;
+}
+
 async function flushCloudProgressSaveNow() {
   if (cloudProgressSaveTimer) {
     clearTimeout(cloudProgressSaveTimer);
@@ -451,7 +480,9 @@ async function flushCloudProgressSaveNow() {
   }
   if (isApplyingCloudProgress || !window.MrMuevaseCloud?.getSession()) return false;
   try {
-    return await window.MrMuevaseCloud.saveUserProgress(buildCloudProgressPayload());
+    const progOk = await window.MrMuevaseCloud.saveUserProgress(buildCloudProgressPayload());
+    const photoOk = await trySyncCommitmentPhoto({ notifyOnFail: false });
+    return Boolean(progOk && photoOk);
   } catch {
     return false;
   }
@@ -821,7 +852,10 @@ async function syncCloudData(includeAdminCRM = false) {
           (typeof cloudProg.commitment_photo === 'string' && isSafeImageDataUrl(cloudProg.commitment_photo) && cloudProg.commitment_photo) ||
           (typeof pj.photoDataUrl === 'string' && isSafeImageDataUrl(pj.photoDataUrl) && pj.photoDataUrl) ||
           '';
-        if (cloudPhoto) {
+        if (state.pendingPhotoSync && state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl)) {
+          // Conservar foto local pendiente de subir y reintentar subida a la nube
+          renderCurrentPhoto(state.photoDataUrl);
+        } else if (cloudPhoto) {
           state.photoDataUrl = cloudPhoto;
           renderCurrentPhoto(cloudPhoto);
         }
@@ -844,9 +878,15 @@ async function syncCloudData(includeAdminCRM = false) {
         renderVisionCard();
         refreshAllDailyWidgetsUI();
         isApplyingCloudProgress = false;
+        if (state.pendingPhotoSync) {
+          trySyncCommitmentPhoto({ notifyOnFail: false });
+        }
       } else {
-        // Si es su primera vez con la tabla en la nube, subir su progreso actual
+        // Si es su primera vez con la tabla en la nube, subir su progreso actual y foto pendiente
         scheduleCloudProgressSave();
+        if (state.pendingPhotoSync) {
+          trySyncCommitmentPhoto({ notifyOnFail: false });
+        }
       }
     }
 
@@ -1749,12 +1789,11 @@ function initVisionMirror() {
       const safeDataUrl = await compressImageToSafeDataUrl(file, 260, 0.65, 18000);
       if (!isSafeImageDataUrl(safeDataUrl)) throw new Error('Imagen inválida');
       state.photoDataUrl = safeDataUrl;
+      state.pendingPhotoSync = true;
       saveState();
       renderCurrentPhoto(safeDataUrl);
-      if (window.MrMuevaseCloud?.getSession()) {
-        window.MrMuevaseCloud.saveCommitmentPhoto(safeDataUrl).catch(() => {});
-      }
-      awardXPAndCoins(25, 10, '📸 ¡Foto de compromiso guardada!');
+      const uploaded = await trySyncCommitmentPhoto({ notifyOnFail: true });
+      awardXPAndCoins(25, 10, uploaded ? '📸 ¡Foto de compromiso guardada en la nube!' : '📸 ¡Foto guardada localmente!');
     } catch (err) {
       showToast(`⚠️ ${err.message}`);
     }
@@ -2736,6 +2775,7 @@ function initPWAAndAccessibility() {
   window.addEventListener('online', () => {
     showToast('✅ Conexión recuperada. Sincronizando tu progreso con la nube...');
     scheduleCloudProgressSave();
+    trySyncCommitmentPhoto({ notifyOnFail: false });
     syncCloudData(false);
   });
 
