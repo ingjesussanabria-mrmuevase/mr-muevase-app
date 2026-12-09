@@ -43,3 +43,11 @@ grant select, insert, update on public.user_progress to authenticated;
 alter table public.user_progress
   drop constraint if exists chk_progress_json_size,
   add constraint chk_progress_json_size check (octet_length(progress_json::text) <= 32768);
+
+-- Columna independiente para la foto de compromiso (nunca se borra al guardar progreso ni compite por los 32 KB)
+alter table public.user_progress
+  add column if not exists commitment_photo text default null;
+
+alter table public.user_progress
+  drop constraint if exists chk_commitment_photo_size,
+  add constraint chk_commitment_photo_size check (commitment_photo is null or octet_length(commitment_photo) <= 24576);
