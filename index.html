@@ -659,7 +659,7 @@
       <!-- ==========================================================
            VISTA POR LOS 3 GRANDES PILARES
            ========================================================== -->
-      <div class="pillars-three-columns">
+      <div class="pillars-three-columns hidden">
         <!-- PILAR 1: FISIOLOGÍA -->
         <section class="card pillar-card pillar-fisiologia" id="pillar-fisiologia">
           <div class="pillar-header">
@@ -833,8 +833,8 @@
                 <input type="checkbox" class="pillar-check" data-pillar="enfoque" data-id="enf_reflexion" />
                 <span class="check-text"><strong>Reflexión (Hoja Final del Día)</strong> <em class="xp-tag">+25 XP</em></span>
               </label>
-              <textarea id="input-enf-reflexion" rows="2" class="textarea-compact" placeholder="¿Qué SÍ hice hoy que me acercó a mis objetivos?"></textarea>
-              <input type="text" id="input-enf-reflexion-learning" class="input-compact" placeholder="Nota para mi Inventario Semanal..." />
+              <textarea id="input-enf-reflexion" rows="2" maxlength="500" class="textarea-compact" placeholder="¿Qué SÍ hice hoy que me acercó a mis objetivos?"></textarea>
+              <input type="text" id="input-enf-reflexion-learning" maxlength="250" class="input-compact" placeholder="Nota para mi Inventario Semanal..." />
             </div>
 
             <div class="key-panel hidden" id="keypanel-celebracion">
@@ -1096,15 +1096,15 @@
         <form id="weekend-inventory-form">
           <div class="form-group">
             <label for="inv-wins">1. ¿Qué SÍ hice bien esta semana?</label>
-            <textarea id="inv-wins" rows="2" placeholder="Ej. Cumplí 5 días sin refresco y 3K pasos..."></textarea>
+            <textarea id="inv-wins" rows="2" maxlength="400" placeholder="Ej. Cumplí 5 días sin refresco y 3K pasos..."></textarea>
           </div>
           <div class="form-group">
             <label for="inv-improve">2. ¿Qué paso de bebé mejoraré la próxima semana?</label>
-            <textarea id="inv-improve" rows="2" placeholder="Ej. Dormir 30 min antes..."></textarea>
+            <textarea id="inv-improve" rows="2" maxlength="400" placeholder="Ej. Dormir 30 min antes..."></textarea>
           </div>
           <div class="form-group">
             <label for="inv-weight-note">3. Avance físico o emocional:</label>
-            <input type="text" id="inv-weight-note" placeholder="Ej. -1.2 kg y más energía" />
+            <input type="text" id="inv-weight-note" maxlength="160" placeholder="Ej. -1.2 kg y más energía" />
           </div>
           <button type="submit" class="btn-cyan">💾 Guardar Inventario Semanal (+100 XP)</button>
         </form>
