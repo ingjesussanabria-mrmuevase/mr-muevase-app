@@ -1072,16 +1072,23 @@ async function performFullSignOut() {
   await window.MrMuevaseCloud.signOut();
   crmLeadsMemory = [];
   isVerifiedCloudAdmin = false;
-  state.user = null;
-  saveState();
-  updateUserHeaderUI();
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('mr_muevase_app_state_v4');
+    localStorage.removeItem('mr_muevase_app_state_v3');
+  } catch {}
+  state = structuredClone(defaultState);
+  const healthBanner = document.getElementById('health-adapted-banner');
+  if (healthBanner) healthBanner.classList.add('hidden');
+  renderVisionCard();
+  refreshAllDailyWidgetsUI();
   const btnOpen = document.getElementById('btn-open-admin-gate');
   if (btnOpen) btnOpen.classList.add('hidden');
   const adminModal = document.getElementById('admin-crm-modal');
   if (adminModal) adminModal.classList.add('hidden');
   renderCRMLeadsTable();
   renderBlogFeed();
-  showToast('🚪 Sesión cerrada con seguridad.');
+  showToast('🚪 Sesión cerrada y datos locales limpiados con seguridad.');
 }
 
 // =========================================================================
@@ -2499,7 +2506,7 @@ function renderBlogFeed() {
     card.innerHTML = `
       <div class="post-meta-top">
         <div class="post-author-info">
-          <div class="author-avatar">${initials}</div>
+          <div class="author-avatar">${escapeHtml(initials)}</div>
           <div>
             <div class="author-name">${escapeHtml(post.author)}</div>
             <div class="author-sub">${escapeHtml(post.profileTag)} • ${escapeHtml(post.date)}</div>
