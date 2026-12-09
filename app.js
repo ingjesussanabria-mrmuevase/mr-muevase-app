@@ -313,7 +313,7 @@ function recordAuthAttempt(scope, success) {
 
 let crmLeadsMemory = []; // Leads CRM estrictamente en memoria RAM (nunca en localStorage)
 
-function compressImageToSafeDataUrl(file, maxWidth = 640, quality = 0.82) {
+function compressImageToSafeDataUrl(file, maxWidth = 640, quality = 0.82, maxChars = 0) {
   return new Promise((resolve, reject) => {
     const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
@@ -328,13 +328,28 @@ function compressImageToSafeDataUrl(file, maxWidth = 640, quality = 0.82) {
     reader.onload = (ev) => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const outUrl = canvas.toDataURL('image/webp', quality);
+        const renderAt = (w, q) => {
+          const scale = Math.min(1, w / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL('image/webp', q);
+        };
+        let outUrl = renderAt(maxWidth, quality);
+        if (maxChars > 0 && outUrl.length > maxChars) {
+          const steps = [
+            [200, 0.55],
+            [160, 0.48],
+            [130, 0.42],
+            [110, 0.36]
+          ];
+          for (const [w, q] of steps) {
+            outUrl = renderAt(w, q);
+            if (outUrl.length <= maxChars) break;
+          }
+        }
         resolve(outUrl);
       };
       img.onerror = () => reject(new Error('No se pudo procesar la imagen.'));
@@ -391,32 +406,44 @@ let cloudProgressSaveTimer = null;
 let isApplyingCloudProgress = false;
 
 function buildCloudProgressPayload() {
-  const safePhoto =
-    state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl) && state.photoDataUrl.length <= 16000
-      ? state.photoDataUrl
-      : '';
+  const progressJson = {
+    checks: state.checks,
+    subChecks: state.subChecks,
+    inputs: state.inputs,
+    stepsGoal: state.stepsGoal,
+    currentSteps: state.currentSteps,
+    stairsCount: state.stairsCount,
+    visionKgText: state.visionKgText,
+    futureVisionText: state.futureVisionText,
+    visionTraits: state.visionTraits,
+    healthFlags: state.healthFlags,
+    dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
+    weekendInventories: (state.weekendInventories || []).slice(0, 20),
+    releasedBurdens: (state.releasedBurdens || []).slice(0, 15),
+    victoriesWall: (state.victoriesWall || []).slice(0, 15)
+  };
+
+  const hasValidPhoto = state.photoDataUrl && isSafeImageDataUrl(state.photoDataUrl);
+  if (hasValidPhoto && state.photoDataUrl.length <= 14000) {
+    progressJson.photoDataUrl = state.photoDataUrl;
+  }
+
+  // Garantizar que progress_json siempre quede por debajo del límite de 32 KB en Supabase
+  const byteSize = (obj) => new TextEncoder().encode(JSON.stringify(obj)).length;
+  if (byteSize(progressJson) > 30000) {
+    progressJson.dailySnapshots = progressJson.dailySnapshots.slice(0, 10);
+    progressJson.weekendInventories = progressJson.weekendInventories.slice(0, 8);
+  }
+  if (byteSize(progressJson) > 30000 && progressJson.photoDataUrl) {
+    delete progressJson.photoDataUrl;
+  }
+
   return {
     xp: Number(state.xp) || 50,
     coins: Number(state.coins) || 50,
     streak: Number(state.streak) || 1,
     lastActiveDate: state.lastActiveDate || getLocalDateKey(),
-    progressJson: {
-      checks: state.checks,
-      subChecks: state.subChecks,
-      inputs: state.inputs,
-      stepsGoal: state.stepsGoal,
-      currentSteps: state.currentSteps,
-      stairsCount: state.stairsCount,
-      photoDataUrl: safePhoto,
-      visionKgText: state.visionKgText,
-      futureVisionText: state.futureVisionText,
-      visionTraits: state.visionTraits,
-      healthFlags: state.healthFlags,
-      dailySnapshots: (state.dailySnapshots || []).slice(0, 30),
-      weekendInventories: (state.weekendInventories || []).slice(0, 20),
-      releasedBurdens: (state.releasedBurdens || []).slice(0, 15),
-      victoriesWall: (state.victoriesWall || []).slice(0, 15)
-    }
+    progressJson
   };
 }
 
@@ -1113,8 +1140,17 @@ function initSecureAuth() {
 }
 
 async function performFullSignOut() {
-  // Sincronizar de inmediato cualquier cambio pendiente en la nube antes de cerrar sesión y limpiar localStorage
-  await flushCloudProgressSaveNow();
+  const hadSession = !!window.MrMuevaseCloud?.getSession();
+  const savedOk = hadSession ? await flushCloudProgressSaveNow() : true;
+  if (hadSession && !savedOk) {
+    const forceSignOut = confirm(
+      '⚠️ No pudimos guardar tus últimos cambios en la nube (revisa tu conexión a internet). Si cierras sesión ahora, esos cambios recientes en este dispositivo se perderán. ¿Cerrar sesión de todas formas?'
+    );
+    if (!forceSignOut) {
+      showToast('💾 Cierre de sesión cancelado. Tus datos siguen guardados en este dispositivo.');
+      return;
+    }
+  }
   await window.MrMuevaseCloud.signOut();
   crmLeadsMemory = [];
   isVerifiedCloudAdmin = false;
@@ -1138,7 +1174,11 @@ async function performFullSignOut() {
   if (adminModal) adminModal.classList.add('hidden');
   renderCRMLeadsTable();
   renderBlogFeed();
-  showToast('🚪 Progreso guardado en la nube, sesión cerrada y datos locales limpiados.');
+  showToast(
+    savedOk
+      ? '🚪 Progreso guardado en la nube, sesión cerrada y datos locales limpiados.'
+      : '🚪 Sesión cerrada y datos locales limpiados (los últimos cambios sin conexión no pudieron subirse).'
+  );
 }
 
 // =========================================================================
@@ -1678,7 +1718,7 @@ function initVisionMirror() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const safeDataUrl = await compressImageToSafeDataUrl(file, 260, 0.65);
+      const safeDataUrl = await compressImageToSafeDataUrl(file, 240, 0.62, 12000);
       if (!isSafeImageDataUrl(safeDataUrl)) throw new Error('Imagen inválida');
       state.photoDataUrl = safeDataUrl;
       saveState();
