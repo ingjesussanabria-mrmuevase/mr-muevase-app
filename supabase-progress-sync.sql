@@ -38,3 +38,8 @@ create policy "Users update own progress"
 
 revoke all on public.user_progress from anon, authenticated;
 grant select, insert, update on public.user_progress to authenticated;
+
+-- Límite anti-abuso de tamaño en progress_json (máx. 32 KB por usuario)
+alter table public.user_progress
+  drop constraint if exists chk_progress_json_size,
+  add constraint chk_progress_json_size check (octet_length(progress_json::text) <= 32768);
